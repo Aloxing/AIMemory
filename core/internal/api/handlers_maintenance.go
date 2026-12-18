@@ -35,6 +35,21 @@ func (a *Server) handleMaintenanceCleanupJunk(w http.ResponseWriter, r *http.Req
 	writeJSON(w, http.StatusOK, result)
 }
 
+func (a *Server) handleMaintenancePruneModelProxy(w http.ResponseWriter, r *http.Request) {
+	if _, ok := a.requireScope(w, r, "settings:admin"); !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 15*time.Minute)
+	defer cancel()
+	result, err := a.svc.PruneModelProxyRecords(ctx)
+	if err != nil {
+		a.mapError(w, r, err)
+		return
+	}
+	a.dataVersion.Add(1)
+	writeJSON(w, http.StatusOK, result)
+}
+
 func (a *Server) handleMaintenanceClearData(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.requireScope(w, r, "settings:admin"); !ok {
 		return

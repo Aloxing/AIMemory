@@ -492,7 +492,7 @@ useLiveRefresh(
 </script>
 
 <template>
-  <div class="page" :class="{ 'page--fit': activeTab === 'keys' || activeTab === 'logs' }">
+  <div class="page page--fit">
     <PageHeader
       title="API 与 MCP"
       subtitle="外部 AI 通过带权限的 API Key 访问 AIMemory。记忆管理 API、MCP Server 与模型代理 API 是彼此独立的功能面，不混在同一接口中。"
@@ -619,6 +619,8 @@ useLiveRefresh(
 
     <!-- MCP -->
     <template v-else-if="activeTab === 'mcp'">
+      <div class="fit-region">
+      <div class="fit-list__body api-tab-scroll mcp-scroll">
       <div class="mcp-grid">
         <section class="panel mcp-info">
           <div class="panel-header">
@@ -737,10 +739,14 @@ useLiveRefresh(
         <Icon name="info" :size="14" />
         <span>MCP 工具用于读取与写回项目事实、知识、决策、任务、对话与上下文；不提供任何读取模型推理记录的 tool。读取 API 调用的推理内容需要 REST + <code class="code-inline">reasoning:read</code>。</span>
       </div>
+      </div>
+      </div>
     </template>
 
     <!-- Model Proxy -->
     <template v-else-if="activeTab === 'proxy'">
+      <div class="fit-region">
+      <div class="fit-list__body api-tab-scroll proxy-scroll">
       <div class="proxy-grid">
         <section class="panel">
           <div class="panel-header">
@@ -829,10 +835,13 @@ useLiveRefresh(
           </div>
         </div>
       </section>
+      </div>
+      </div>
     </template>
 
     <!-- OpenAPI -->
     <template v-else-if="activeTab === 'openapi'">
+      <div class="fit-region openapi-tab">
       <div class="api-doc-head panel">
         <div class="row-between wrap gap-12">
           <div>
@@ -866,7 +875,8 @@ useLiveRefresh(
           <div class="grow" />
           <span class="muted" style="font-size: 11.5px">显示 {{ filteredOperations.length }} / {{ docsOperations.length }}</span>
         </div>
-        <div class="table-wrap">
+        <div class="fit-list panel docs-list">
+          <div class="fit-list__body">
           <table class="data-table docs-table">
             <thead><tr><th style="width: 70px">方法</th><th style="min-width: 280px">路径</th><th>标签</th><th>说明</th><th>所需 scope</th></tr></thead>
             <tbody>
@@ -880,9 +890,11 @@ useLiveRefresh(
             </tbody>
           </table>
           <div v-if="!filteredOperations.length" class="table-empty">没有匹配的接口。</div>
+          </div>
         </div>
         <div class="field-hint mt-8">操作级 <code class="code-inline">x-required-scope</code> 记录 API Key 所需的权限。本地服务令牌绕过 scope 检查。所有 API Key 在响应中都会移除推理内容，除非明确拥有 <code class="code-inline">reasoning:read</code>。</div>
       </template>
+      </div>
     </template>
 
     <!-- Logs -->
@@ -1124,6 +1136,11 @@ useLiveRefresh(
   padding-right: 2px;
 }
 
+.api-tab-scroll {
+  padding-right: 2px;
+  padding-bottom: 4px;
+}
+
 .key-card {
   padding: 14px 16px;
   display: flex;
@@ -1314,8 +1331,14 @@ useLiveRefresh(
 
 .mcp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 12px;
+}
+
+.mcp-grid > .panel,
+.proxy-grid > .panel {
+  min-width: 0;
 }
 
 .mcp-endpoint {
@@ -1486,6 +1509,14 @@ useLiveRefresh(
   color: var(--text-2);
   font-size: 11px;
   overflow-wrap: anywhere;
+}
+
+.openapi-tab > :not(.fit-list) {
+  flex-shrink: 0;
+}
+
+.docs-list {
+  min-width: 0;
 }
 
 .filter-bar {
@@ -1669,9 +1700,9 @@ useLiveRefresh(
 
 .proxy-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .proxy-lead {
@@ -1738,7 +1769,7 @@ useLiveRefresh(
 
 .proxy-rules {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
 
@@ -1763,6 +1794,7 @@ useLiveRefresh(
 }
 
 @media (max-width: 1180px) {
+  .mcp-grid,
   .proxy-grid {
     grid-template-columns: minmax(0, 1fr);
   }

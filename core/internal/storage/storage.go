@@ -301,6 +301,10 @@ func (s *Store) seed() error {
 			"bind_loopback_only":            true,
 			"mask_sensitive_values":         true,
 		},
+		"retention": map[string]any{
+			"model_proxy_max_mb":      1024,
+			"model_proxy_max_records": 2000,
+		},
 	}
 	for k, v := range defaults {
 		if _, err := tx.Exec(`INSERT OR IGNORE INTO app_settings(key, value, updated_at) VALUES (?, ?, ?)`,

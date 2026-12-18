@@ -123,6 +123,35 @@ func main() {
 	readyBytes, _ := json.Marshal(ready)
 	fmt.Println("AIMEMORY_READY " + string(readyBytes))
 	log.Printf("AIMemory Core %s ready on http://%s:%d (data: %s)", version, listenHost, actualPort, store.DataDir)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		defer cancel()
+		if attachments, err := svc.PurgeModelProxyAttachments(ctx); err != nil {
+			log.Printf("model proxy attachment cleanup: %v", err)
+		} else if attachments.AttachmentsRemoved > 0 || attachments.FilesRemoved > 0 {
+			log.Printf("model proxy attachment cleanup: removed %d attachments (%d files, %d bytes)",
+				attachments.AttachmentsRemoved, attachments.FilesRemoved, attachments.FileBytesFreed)
+			apiServer.NotifyDataChanged()
+		}
+		result, err := svc.EnforceModelProxyRetention(ctx)
+		if err != nil {
+			log.Printf("model proxy retention: %v", err)
+			return
+		}
+		if result.ConversationsCompacted > 0 {
+			log.Printf("model proxy retention: compacted %d conversations (%d recorded bytes), usage stats kept",
+				result.ConversationsCompacted, result.BytesFreed)
+			apiServer.NotifyDataChanged()
+			// Reclaim space once after deleting a meaningful amount of legacy
+			// proxy data. Routine per-request pruning reuses free pages.
+			if result.BytesFreed >= 32*1024*1024 {
+				compacted := svc.CompactDatabase(ctx)
+				log.Printf("model proxy retention: database compacted, %d -> %d bytes",
+					compacted.DatabaseBytesBefore, compacted.DatabaseBytesAfter)
+				apiServer.NotifyDataChanged()
+			}
+		}
+	}()
 
 	shutdown := make(chan string, 2)
 	if *watchStdin {

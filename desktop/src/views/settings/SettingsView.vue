@@ -114,12 +114,18 @@ const deletingBackup = ref(false)
 const lanSwitchOpen = ref(false)
 const pendingLanEnabled = ref(false)
 const switchingNetwork = ref(false)
+const proxyLimitMb = ref('1024')
+const proxyMaxRecords = ref('2000')
+const savingRetention = ref(false)
+const pruningProxy = ref(false)
+let retentionHydrated = false
 
 const projectOptions = computed(() => projects.value.map((p) => ({ value: p.id, label: p.name })))
 const canClearData = computed(() => clearConfirm.value.trim() === 'DELETE')
 const desktopRuntime = isTauriRuntime() ? runtimeInfo() : null
 const generalSettings = computed(() => settingsItems.value.find((s) => s.key === 'general')?.value || null)
 const securitySettings = computed(() => settingsItems.value.find((s) => s.key === 'security')?.value || null)
+const retentionSettings = computed(() => settingsItems.value.find((s) => s.key === 'retention')?.value || null)
 const lanAccessEnabled = computed(() => securitySettings.value?.bind_loopback_only === false)
 const apiBase = computed(() => apiBaseUrl())
 
@@ -143,6 +149,7 @@ async function loadAll(showSpinner = true) {
     status.value = st
     app.serviceStatus = st
     settingsItems.value = sets
+    hydrateRetentionSettings()
     providers.value = provs
     projects.value = projs.items
     mcpInfo.value = mcp
@@ -172,6 +179,66 @@ async function loadLogs() {
     accessTotal.value = res.total
   } catch (err) {
     logsError.value = apiErrorMessage(err)
+  }
+}
+
+function hydrateRetentionSettings() {
+  if (retentionHydrated) return
+  const settings = retentionSettings.value || {}
+  proxyLimitMb.value = String(settings.model_proxy_max_mb ?? 1024)
+  proxyMaxRecords.value = String(settings.model_proxy_max_records ?? 2000)
+  retentionHydrated = true
+}
+
+function parseNonNegativeInteger(value: string): number | null {
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+async function saveRetention() {
+  const maxMB = parseNonNegativeInteger(proxyLimitMb.value)
+  const maxRecords = parseNonNegativeInteger(proxyMaxRecords.value)
+  if (maxMB === null || maxRecords === null) {
+    toast.error('保存失败', '请输入不小于 0 的整数')
+    return
+  }
+  savingRetention.value = true
+  try {
+    await systemService.updateSetting('retention', {
+      model_proxy_max_mb: maxMB,
+      model_proxy_max_records: maxRecords,
+    })
+    toast.success('保留策略已保存', '超出上限的旧模型代理记录内容已清理，Token 用量统计保留；可执行“立即清理并压缩”回收磁盘空间')
+    retentionHydrated = false
+    await loadAll(false)
+  } catch (err) {
+    toast.error('保存保留策略失败', apiErrorMessage(err))
+  } finally {
+    savingRetention.value = false
+  }
+}
+
+async function runProxyRetention() {
+  if (pruningProxy.value) return
+  pruningProxy.value = true
+  try {
+    const result = await systemService.pruneModelProxy()
+    maintenanceResult.value = result
+    if (result.warnings?.length) {
+      toast.warning('模型代理记录已清理，但存在提示', result.warnings.join('；'))
+    } else {
+      toast.success(
+        '模型代理记录已清理',
+        `${result.model_proxy_conversations_compacted || 0} 条记录内容 · 数据库已压缩 · 历史用量统计已保留`,
+      )
+    }
+    await loadAll(false)
+  } catch (err) {
+    toast.error('清理模型代理记录失败', apiErrorMessage(err))
+  } finally {
+    pruningProxy.value = false
   }
 }
 
@@ -906,6 +973,32 @@ useLiveRefresh(() => loadAll(false), {
               </div>
               <BaseButton size="sm" icon="refresh" @click="loadAll(false)">刷新状态</BaseButton>
             </div>
+            <section class="inset-card panel retention-card">
+              <div class="row-between wrap gap-8">
+                <div>
+                  <div class="section-heading" style="margin-bottom: 2px"><h2>模型代理记录保留</h2></div>
+                  <div class="field-hint">
+                    模型代理记录不保存附件内容；超过上限后自动清理最旧记录的请求/响应内容与 raw 文件。调用次数与 Token 用量统计按历史累计保留，不会清零。0 表示不限制。
+                  </div>
+                </div>
+                <span class="chip">
+                  当前 {{ formatNumber(status?.model_proxy_records || 0) }} 条 ·
+                  估算 {{ formatBytes(status?.model_proxy_recorded_bytes || 0) }}
+                </span>
+              </div>
+              <div class="retention-form">
+                <label>
+                  <span>占用上限（MB）</span>
+                  <BaseInput v-model="proxyLimitMb" type="number" min="0" step="1" mono />
+                </label>
+                <label>
+                  <span>最多保留记录数</span>
+                  <BaseInput v-model="proxyMaxRecords" type="number" min="0" step="1" mono />
+                </label>
+                <BaseButton variant="primary" :loading="savingRetention" @click="saveRetention">保存策略</BaseButton>
+                <BaseButton icon="trash" :loading="pruningProxy" @click="runProxyRetention">立即清理并压缩</BaseButton>
+              </div>
+            </section>
             <div class="maintenance-grid">
               <article class="maintenance-card panel inset-card">
                 <div class="maintenance-card__head">
@@ -960,6 +1053,16 @@ useLiveRefresh(() => loadAll(false), {
                   临时文件 {{ formatNumber(maintenanceResult.temp_files_removed) }} 个 · {{ formatBytes(maintenanceResult.temp_bytes_removed) }}
                 </span>
                 <span v-if="maintenanceResult.records_deleted">删除业务记录 {{ formatNumber(maintenanceResult.records_deleted) }} 条</span>
+                <span v-if="maintenanceResult.model_proxy_conversations_compacted">
+                  清理模型代理记录内容 {{ formatNumber(maintenanceResult.model_proxy_conversations_compacted) }} 条 ·
+                  {{ formatBytes(maintenanceResult.model_proxy_recorded_bytes_freed || 0) }}
+                </span>
+                <span v-if="maintenanceResult.model_proxy_attachments_removed">
+                  清理模型代理附件 {{ formatNumber(maintenanceResult.model_proxy_attachments_removed) }} 个
+                </span>
+                <span v-if="maintenanceResult.model_proxy_recorded_bytes_after != null">
+                  模型代理剩余估算 {{ formatBytes(maintenanceResult.model_proxy_recorded_bytes_after) }}
+                </span>
                 <span v-if="maintenanceResult.database_bytes_before || maintenanceResult.database_bytes_after">
                   数据库 {{ formatBytes(maintenanceResult.database_bytes_before) }} → {{ formatBytes(maintenanceResult.database_bytes_after) }}
                 </span>
@@ -1665,6 +1768,34 @@ useLiveRefresh(() => loadAll(false), {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
+}
+
+.retention-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.retention-form {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(150px, 220px) auto auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.retention-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+@media (max-width: 1000px) {
+  .retention-form {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .maintenance-card {

@@ -41,6 +41,9 @@ export const systemService = {
   async cleanupJunk() {
     return (await http.post<MaintenanceResult>('/system/maintenance/cleanup-junk', null, { timeout: 300000 })).data
   },
+  async pruneModelProxy() {
+    return (await http.post<MaintenanceResult>('/system/maintenance/prune-model-proxy', null, { timeout: 900000 })).data
+  },
   async clearData(confirm: string) {
     return (await http.post<MaintenanceResult>('/system/maintenance/clear-data', { confirm }, { timeout: 300000 })).data
   },

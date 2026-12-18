@@ -155,6 +155,23 @@ export const useAppStore = defineStore('app', {
       }
       return null
     },
+    closeAllTabs(): string | null {
+      const kept = this.tabs.filter((t) => !t.closable)
+      if (!kept.length) return null
+      this.tabs = kept
+      const next = kept[0]
+      const changed = this.activeTabKey !== next.key
+      this.activeTabKey = next.key
+      return changed ? next.fullPath : null
+    },
+    closeOtherTabs(key: string): string | null {
+      const anchor = this.tabs.find((t) => t.key === key)
+      if (!anchor) return null
+      this.tabs = this.tabs.filter((t) => !t.closable || t.key === key)
+      if (this.activeTabKey === anchor.key) return null
+      this.activeTabKey = anchor.key
+      return anchor.fullPath
+    },
     async refreshStatus() {
       if (this.refreshingStatus) return
       this.refreshingStatus = true

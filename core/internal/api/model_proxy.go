@@ -807,7 +807,8 @@ func (a *Server) recordModelProxyCall(ctx context.Context, target *modelProxyTar
 		}
 	}
 	if _, _, err := a.svc.ImportConversationWithOptions(recordCtx, projectID, title, target.Protocol, data, service.ImportConversationOptions{
-		Metadata: metadata,
+		Metadata:        metadata,
+		DropAttachments: true,
 	}); err != nil {
 		log.Printf("[model-proxy] record call for provider %s/model %s: %v", target.Provider.ID, target.UpstreamModel, err)
 	}

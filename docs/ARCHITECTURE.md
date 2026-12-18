@@ -282,7 +282,7 @@ API 列表路由在列表查询中过滤项目范围；详情路由禁止访问�
 - 模型元数据：`/v1/models` 返回模型目录的 `context_length`、`max_output_tokens` 与 `capabilities`（如 `vision`、`reasoning`、`reasoning_effort`、`tool_calling`、`streaming`、`structured_output`、音频/视频输入输出），便于客户端选择模型与参数。DeepSeek 协议种子同步为官方当前能力（思考模式、图像理解仅 `deepseek-flash`、结构化输出、Responses 并行工具调用始终开启等）。
 - 凭据：供应商 `credential_ref` 从操作系统凭据存储读取，并按 `authentication_type` 写入 Authorization / x-api-key / x-goog-api-key；客户端 API Key 不转发。上游错误尽量原样透传状态码与响应体。
 - 流式：`stream: true` 且上游返回 `text/event-stream` 时按 SSE 事件块读取、逐块 flush 并转发；可在每个事件上解析 JSON，保存 `stream_events`。Chat 流按 choice/delta 聚合成最终 `chat.completion` 响应（含 reasoning_content、tool_calls），Responses 流取最终 `response.completed/failed/incomplete` 的 `response` 对象。非流式响应直接按 JSON 记录。
-  - 记录：每次调用通过 `ImportConversation` 写入一条对话与模型运行，保存原始请求/响应、usage、推理与流式事件；对话 metadata 标记 `origin = model_proxy`，并记录 `api_key_name` / `api_key_id` / `api_key_kind`，用于在对话页与项目/普通对话分开显示并识别调用方；旧代理记录在访问日志唯一匹配时由迁移回填。标题默认 `模型代理 · <model> · <timestamp>`，可用 `X-AIMemory-Title` 覆盖。`X-AIMemory-Project` 指定项目；Key 只授权一个项目时默认写入该项目，否则允许 projectless 记录。记录使用独立于请求取消的超时上下文，避免客户端结束流后取消审计写入。
+- 记录：每次调用通过 `ImportConversation` 写入一条对话与模型运行，保存原始请求/响应、usage、推理与流式事件；对话 metadata 标记 `origin = model_proxy`，并记录 `api_key_name` / `api_key_id` / `api_key_kind`，用于在对话页与项目/普通对话分开显示并识别调用方；旧代理记录在访问日志唯一匹配时由迁移回填。标题默认 `模型代理 · <model> · <timestamp>`，可用 `X-AIMemory-Title` 覆盖。`X-AIMemory-Project` 指定项目；Key 只授权一个项目时默认写入该项目，否则允许 projectless 记录。记录使用独立于请求取消的超时上下文，避免客户端结束流后取消审计写入。`ImportConversationOptions.DropAttachments` 在代理记录路径启用：写入本地前把 data URL / base64 媒体字段替换为短占位符，不写 attachments 行和附件二进制；上游请求在记录前已经按原样转发，因此不受影响。服务启动时还会清理旧版本为代理对话保存的附件行与文件。每条代理对话的估算占用写入 metadata 的 `recorded_bytes`；每次写入后执行保留检查，超过 `retention` 设置中的 `model_proxy_max_mb`（默认 1024 MB）或 `model_proxy_max_records`（默认 2000 条，0 表示不限制）时，按时间顺序清理最旧的代理记录内容：删除消息、`model_requests` / `model_responses`、流式事件、推理、工具调用与 raw 文件，清空 `model_runs` 的大 payload 并标记软删除，对话 metadata 写入 `retention_archived = true`、`recorded_bytes = 0`。对话行、ModelRun 的 token 字段与 `usage_records` 保留：API Key 卡片、API Key 用量仪表盘，以及全局 Dashboard 的 Token / 调用统计都按历史累计口径计算，不因保留清理或软删除而减少；未归档的代理记录才计入保留条数与字节上限，新写入的对话始终保留。服务启动时也会在后台执行一次保留检查，以清理升级前遗留的超限记录。
 - 推理脱敏：没有 `reasoning:read` 的 Key，其 JSON 响应通过 `redact.Value` 清除推理字段；SSE 对 reasoning/thinking 事件整块丢弃，其余事件深度脱敏后再写出。服务端记录始终基于原始 Provider 数据。
 - 边界：只做同协议直通，不做 Anthropic/Gemini 跨协议转换、请求重试、自动降级或不兼容参数报告；每次调用创建一个对话，暂不支持把多次代理调用追加到同一对话。
 
@@ -298,6 +298,7 @@ API 列表路由在列表查询中过滤项目范围；详情路由禁止访问�
 - `POST /api/v1/system/maintenance/cleanup-junk`：删除未被 `model_runs` / `attachments` 引用的 raw 与附件文件、过期 `.ingest-*` / `.tmp` / `.part` 临时文件，然后执行 SQLite `wal_checkpoint(TRUNCATE)` 与 `VACUUM` 回收空间；最近 10 分钟内修改的文件受保护。不会删除数据库业务记录。
 - `POST /api/v1/system/maintenance/clear-data`（请求体 `{"confirm":"DELETE"}`）：在一个事务中清除项目、对话、消息、知识、上下文、模型运行及 payload、工具调用、观察者表、附件、API 访问/请求日志，并移除 attachments/raw/observer 与已生成的对话/项目导出文件；保留供应商、模型目录、API Key、工具定义、协议/角色/通道路由、应用设置、`exports/backups` 与日志文件。随后执行 SQLite 压缩。
 - 三个接口均要求 `settings:admin`；清除数据还会递增 Core 数据版本。设置页“Maintenance”分区集中提供三个带确认的维护按钮。
+- `POST /api/v1/system/maintenance/prune-model-proxy`：先清理旧代理对话的附件行与文件并执行模型代理保留检查（同时清理用户已软删除的代理记录内容），再执行 SQLite `WAL checkpoint` / `VACUUM` 回收空间，返回清理内容的历史对话数、估算释放字节与压缩前后数据库大小；设置页“数据维护”中的模型代理保留卡片可修改上限并触发此操作，清理后历史 API Key 用量统计仍然保留。
 - 备份：`GET/POST /api/v1/system/backups` 维持 `VACUUM INTO` 列表与创建，`DELETE /api/v1/system/backups/{name}` 删除备份文件；桌面端用原生保存对话框另存为任意路径。恢复支持从列表备份或外部文件，先通过 `--validate-backup` 校验（SQLite 完整性与 AIMemory 必备表）、自动创建当前数据库安全备份，再停止 Core、替换 `database/aimemory.db` 并重启；目标启动失败时回退到安全备份。Core 还提供 `--validate-backup <path>` 独立校验模式。
 - 网络：`app_settings.security.bind_loopback_only` 决定 Core 启动时是否监听 `0.0.0.0`（默认 true → `127.0.0.1`）；`--host` 可显式覆盖。局域网模式仅接受 API Key，服务令牌在非 loopback 请求返回 401；CORS 在局域网模式下允许任意 http(s) origin，关闭后仅允许 loopback/Tauri origin。Tauri 的 Core 客户端地址始终解析为 loopback，避免 `0.0.0.0` 被 WebView 当作目标地址。
 
@@ -305,7 +306,7 @@ API 列表路由在列表查询中过滤项目范围；详情路由禁止访问�
 
 - 入口：`desktop/src/main.ts`；注册 Pinia/Router 并初始化主题后立即挂载 App，先显示启动页；`initRuntime()`（获取 baseURL/token）、首次路由就绪以及全部页面模块预加载完成后再进入 AppShell。
 - 启动预热：页面模块加载完成后，AppShell 在启动遮罩下依次访问所有静态一级页面，屏蔽工作区标签创建，等待网络请求静默后再恢复初始路由并显示界面。所有一级路由组件及其首屏数据已进入 KeepAlive 缓存，后续点击不再触发首次页面 chunk 与首屏数据加载。`waitForNetworkIdle` 通过 HTTP 请求计数与静默窗口判断预热完成。
-- 路由与缓存：hash 路由（与 Tauri 静态资源兼容）；动态路由 `/conversations/:id`、`/runs/:id` 不自动新建标签，`router.afterEach` 统一打开工作区标签并清空 Inspector payload；收件箱 `/inbox` 不使用全局 Inspector，而是由页面内的出处面板承接右侧区域。AppShell 用 `<KeepAlive :max="30">` 缓存路由视图，切页保留筛选、加载结果与滚动状态；标签条独立横向滚动，溢出时显示左右滚动按钮，激活标签自动滚入视口，标签上限 30；带浮层的组件在 `onDeactivated` 时关闭对话框、下拉菜单与附件灯箱，避免缓存页面遮挡当前页面。
+- 路由与缓存：hash 路由（与 Tauri 静态资源兼容）；动态路由 `/conversations/:id`、`/runs/:id` 不自动新建标签，`router.afterEach` 统一打开工作区标签并清空 Inspector payload；收件箱 `/inbox` 不使用全局 Inspector，而是由页面内的出处面板承接右侧区域。AppShell 用 `<KeepAlive :max="30">` 缓存路由视图，切页保留筛选、加载结果与滚动状态；顶部标签栏始终显示并采用胶囊式标签，左侧提供返回上一页按钮（读取浏览器历史并在无上一页时禁用，支持 Alt+←），标签区独立横向滚动，溢出时显示左右滚动按钮，激活标签自动滚入视口，标签上限 30；带浮层的组件在 `onDeactivated` 时关闭对话框、下拉菜单与附件灯箱，避免缓存页面遮挡当前页面。
 - 状态：Pinia stores：
   - `app`：布局持久化（`aimemory.layout.v3`，默认 252px 文字侧栏、Inspector 隐藏）、侧栏/Inspector 宽度、工作区标签、Inspector payload、search dialog 状态、运行时服务状态、数据版本号与自动刷新连接状态。
   - `settings`：主题（dark 默认 / light / system），主题 key 为 `aimemory.theme.v2`，resolved theme、后端设置项。
@@ -362,7 +363,7 @@ service-token     (未显式传入 token 时自动生成)
 
 ## 10. 可测试性与 QA
 
-- Go 单元测试覆盖导入规范化（Chat/Responses/Anthropic/Custom Raw），集成测试通过真实 HTTP 服务器验证导入、搜索、上下文、API Key 授权、推理移除、MCP 工具列表与 `save_conversation` 创建/追加、追加批次撤回/单条删除/修改、FTS 更新、Provider 消息保护、模型代理的 Chat/Responses 非流式与 SSE 转发、逐请求上下文裁剪与思考强度映射、供应商/模型路由、usage/推理/stream_events 记录、调用方 API Key 元数据、每 Key 用量仪表盘、模型在线连接测试、消息/事件分页、备份文件校验与删除、缓存/孤立文件清理与数据清除、局域网服务令牌/API Key/CORS 行为、目录列表、observer 每轮前后快照/文件 diff/显式动作/第三人称记录/忽略规则、MCP 使用要求、数据版本变更、撤销/永久删除已撤销 Key 与 OpenAPI。
+- Go 单元测试覆盖导入规范化（Chat/Responses/Anthropic/Custom Raw），集成测试通过真实 HTTP 服务器验证导入、搜索、上下文、API Key 授权、推理移除、MCP 工具列表与 `save_conversation` 创建/追加、追加批次撤回/单条删除/修改、FTS 更新、Provider 消息保护、模型代理的 Chat/Responses 非流式与 SSE 转发、逐请求上下文裁剪与思考强度映射、供应商/模型路由、usage/推理/stream_events 记录、调用方 API Key 元数据、每 Key 用量仪表盘、模型在线连接测试、消息/事件分页、模型代理记录保留（按字节与条数清理最旧记录内容、清理 raw 文件、旧记录大小回填、保留 API Key 调用次数与 Token 统计、全局 Dashboard Token 累计、保留策略接口与维护清理接口）、模型代理请求的附件不落盘且上游请求仍收到完整 data URL、旧版本代理附件清理、备份文件校验与删除、缓存/孤立文件清理与数据清除、局域网服务令牌/API Key/CORS 行为、目录列表、observer 每轮前后快照/文件 diff/显式动作/第三人称记录/忽略规则、MCP 使用要求、数据版本变更、撤销/永久删除已撤销 Key 与 OpenAPI。
 - 浏览器 QA 使用真实 Core Service、SQLite 数据库与真实浏览器（Playwright Core + 本机 Edge/Chrome）。`desktop/scripts/qa-e2e.mjs` 自包含地测试主题、快捷键、总览无数据变更时不重复刷新、记忆收件箱筛选/搜索/对话消息预览/出处/知识编辑深链与「分析」入口、项目/知识/对话导入、知识详情与编辑模态互斥显示、推理深链、全局搜索、上下文快照、API Key 创建/撤销/删除、图标文字对齐、导出另存为、数据版本自动刷新、自绘下拉框/日期时间选择器、卡片圆角、无原生 select/date 控件与 14 个主要路由，并在结束时通过 API 清理临时数据。
 - Tauri 产物通过 `pnpm tauri build` 构建为 MSI；桌面 WebView 可以在 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` 下由 `qa-tauri.mjs` 检查。
 - 前端 `pnpm typecheck` 为 `vue-tsc --noEmit`，构建使用 Vite/Rolldown。

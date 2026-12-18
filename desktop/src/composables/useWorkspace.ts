@@ -19,5 +19,15 @@ export function useWorkspace() {
     if (tab) await router.push(tab.fullPath)
   }
 
-  return { app, openTab, closeTab, activateTab }
+  async function closeAllTabs() {
+    const next = app.closeAllTabs()
+    if (next) await router.push(next)
+  }
+
+  async function closeOtherTabs(key: string) {
+    const next = app.closeOtherTabs(key)
+    if (next) await router.push(next)
+  }
+
+  return { app, openTab, closeTab, activateTab, closeAllTabs, closeOtherTabs }
 }

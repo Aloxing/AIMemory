@@ -605,11 +605,24 @@ func (s *Service) ImportConversation(ctx context.Context, projectID, title, form
 
 type ImportConversationOptions struct {
 	Metadata map[string]any
+	// DropAttachments omits inline media binaries from the stored record. The
+	// upstream request has already been forwarded at this point, so this only
+	// affects what is persisted locally.
+	DropAttachments bool
 }
 
 func (s *Service) ImportConversationWithOptions(ctx context.Context, projectID, title, format string, data []byte, options ImportConversationOptions) (*app.Conversation, *app.ModelRun, error) {
 	if _, err := s.GetProject(ctx, projectID); err != nil && projectID != "" {
 		return nil, nil, validation("project_id", "项目不存在")
+	}
+	if options.DropAttachments {
+		cleaned, changed, err := stripAttachmentData(data)
+		if err != nil {
+			return nil, nil, validation("data", err.Error())
+		}
+		if changed {
+			data = cleaned
+		}
 	}
 	norm, err := importer.Normalize(importer.Input{Title: title, Format: format, Data: data})
 	if err != nil {
@@ -639,6 +652,9 @@ func (s *Service) ImportConversationWithOptions(ctx context.Context, projectID, 
 	attachments := []app.Attachment{}
 	for mi := range norm.Messages {
 		attachmentIDs[mi] = make([]*string, len(norm.Messages[mi].Parts))
+		if options.DropAttachments {
+			continue
+		}
 		for pi := range norm.Messages[mi].Parts {
 			p := &norm.Messages[mi].Parts[pi]
 			if p.Inline == nil || len(p.Inline.Data) == 0 {
@@ -889,6 +905,9 @@ func (s *Service) ImportConversationWithOptions(ctx context.Context, projectID, 
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, nil, err
+	}
+	if origin, _ := convMeta["origin"].(string); origin == "model_proxy" {
+		s.afterModelProxyImport(ctx, convID)
 	}
 	conv, err := s.GetConversation(ctx, convID)
 	if err != nil {

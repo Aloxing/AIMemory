@@ -89,7 +89,7 @@ useShortcut('j', (event) => {
       />
     </div>
     <main class="workspace">
-      <WorkspaceTabs v-if="app.tabs.length > 1" />
+      <WorkspaceTabs />
       <div class="workspace__view">
         <router-view v-slot="{ Component }">
           <keep-alive :max="30">

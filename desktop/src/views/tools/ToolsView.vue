@@ -292,7 +292,7 @@ useLiveRefresh(() => load(false), {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--fit">
     <PageHeader
       title="工具调用"
       subtitle="Tool Definition、Tool Call、Tool Result 与执行日志分离保存。工具调用保留 call_id、参数 Schema、状态生命周期与关联消息，不绕过权限系统。"
@@ -326,7 +326,8 @@ useLiveRefresh(() => load(false), {
       </div>
       <div v-if="loading && !definitions.length" class="panel" style="padding: 24px"><div class="loading-line"><span class="spinner" /> 正在加载工具定义…</div></div>
       <EmptyState v-else-if="!filteredDefinitions.length" icon="wrench" title="没有匹配的工具定义" description="调整搜索关键词，或创建自定义工具定义。" compact />
-      <div v-else class="definition-grid">
+      <div v-else class="fit-region">
+        <div class="definition-grid fit-list__body">
         <article v-for="def in orderedDefinitions" :key="def.id" class="definition-card panel">
           <div class="row-between">
             <div class="row gap-8 min0">
@@ -351,6 +352,7 @@ useLiveRefresh(() => load(false), {
             </div>
           </div>
         </article>
+        </div>
       </div>
     </template>
 
@@ -381,7 +383,8 @@ useLiveRefresh(() => load(false), {
         <BaseButton variant="primary" icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">导入对话</BaseButton>
       </EmptyState>
       <EmptyState v-else-if="!callGroups.length" icon="search" title="没有匹配的工具调用" description="调整搜索或状态筛选。" compact />
-      <div v-else class="call-groups">
+      <div v-else class="fit-region">
+        <div class="call-groups fit-list__body">
         <section v-for="group in orderedCallGroups" :key="group.key" class="call-group panel">
           <header class="call-group__head">
             <div class="row gap-8 min0">
@@ -416,6 +419,7 @@ useLiveRefresh(() => load(false), {
             <ToolCallBlock v-for="call in group.calls" :key="call.id" :call="call" />
           </div>
         </section>
+        </div>
       </div>
       <div class="callout callout--warning mt-12">
         <Icon name="alert" :size="14" />
@@ -495,7 +499,9 @@ useLiveRefresh(() => load(false), {
 .definition-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-content: start;
   gap: 10px;
+  padding: 2px 2px 12px;
 }
 
 .definition-card {
@@ -646,10 +652,12 @@ useLiveRefresh(() => load(false), {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 2px 2px 12px;
 }
 
 .call-group {
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .call-group__head {

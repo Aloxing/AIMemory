@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -39,6 +40,8 @@ type Service struct {
 	Version   string
 	StartedAt time.Time
 	MCPPath   string
+
+	proxyRetentionMu sync.Mutex
 }
 
 func New(store *storage.Store) *Service {

@@ -409,6 +409,7 @@ func (a *Server) routes() {
 	a.mux.HandleFunc("DELETE /api/v1/system/backups/{name}", a.handleDeleteBackup)
 	a.mux.HandleFunc("POST /api/v1/system/maintenance/cleanup-cache", a.handleMaintenanceCleanupCache)
 	a.mux.HandleFunc("POST /api/v1/system/maintenance/cleanup-junk", a.handleMaintenanceCleanupJunk)
+	a.mux.HandleFunc("POST /api/v1/system/maintenance/prune-model-proxy", a.handleMaintenancePruneModelProxy)
 	a.mux.HandleFunc("POST /api/v1/system/maintenance/clear-data", a.handleMaintenanceClearData)
 	a.mux.HandleFunc("GET /api/v1/system/settings", a.handleListSettings)
 	a.mux.HandleFunc("PUT /api/v1/system/settings/{key}", a.handleUpdateSetting)
@@ -474,6 +475,12 @@ func (a *Server) handleDataVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"version": a.dataVersion.Load()})
+}
+
+// NotifyDataChanged wakes the desktop live-refresh watcher after background
+// maintenance work outside an HTTP request (for example, startup retention).
+func (a *Server) NotifyDataChanged() {
+	a.dataVersion.Add(1)
 }
 
 func (a *Server) handleSystemStatus(w http.ResponseWriter, r *http.Request) {

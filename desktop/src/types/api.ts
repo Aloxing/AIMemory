@@ -19,6 +19,8 @@ export interface SystemStatus {
   bind_loopback_only: boolean
   lan_urls?: string[]
   attachment_count: number
+  model_proxy_records: number
+  model_proxy_recorded_bytes: number
   openapi_available: boolean
   mcp_available: boolean
   auth_mode: string
@@ -221,6 +223,10 @@ export interface MaintenanceResult {
   temp_bytes_removed: number
   records_deleted: number
   deleted_by_table?: Record<string, number>
+  model_proxy_conversations_compacted?: number
+  model_proxy_attachments_removed?: number
+  model_proxy_recorded_bytes_freed?: number
+  model_proxy_recorded_bytes_after?: number
   vacuumed: boolean
   database_bytes_before: number
   database_bytes_after: number

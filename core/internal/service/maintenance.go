@@ -13,23 +13,27 @@ import (
 )
 
 type MaintenanceResult struct {
-	Action              string           `json:"action"`
-	Message             string           `json:"message"`
-	FilesRemoved        int              `json:"files_removed"`
-	BytesFreed          int64            `json:"bytes_freed"`
-	OrphanFilesRemoved  int              `json:"orphan_files_removed"`
-	OrphanBytesRemoved  int64            `json:"orphan_bytes_removed"`
-	TempFilesRemoved    int              `json:"temp_files_removed"`
-	TempBytesRemoved    int64            `json:"temp_bytes_removed"`
-	RecordsDeleted      int64            `json:"records_deleted"`
-	DeletedByTable      map[string]int64 `json:"deleted_by_table,omitempty"`
-	Vacuumed            bool             `json:"vacuumed"`
-	DatabaseBytesBefore int64            `json:"database_bytes_before"`
-	DatabaseBytesAfter  int64            `json:"database_bytes_after"`
-	WALBytesBefore      int64            `json:"wal_bytes_before"`
-	WALBytesAfter       int64            `json:"wal_bytes_after"`
-	FinishedAt          string           `json:"finished_at"`
-	Warnings            []string         `json:"warnings,omitempty"`
+	Action                           string           `json:"action"`
+	Message                          string           `json:"message"`
+	FilesRemoved                     int              `json:"files_removed"`
+	BytesFreed                       int64            `json:"bytes_freed"`
+	OrphanFilesRemoved               int              `json:"orphan_files_removed"`
+	OrphanBytesRemoved               int64            `json:"orphan_bytes_removed"`
+	TempFilesRemoved                 int              `json:"temp_files_removed"`
+	TempBytesRemoved                 int64            `json:"temp_bytes_removed"`
+	RecordsDeleted                   int64            `json:"records_deleted"`
+	DeletedByTable                   map[string]int64 `json:"deleted_by_table,omitempty"`
+	ModelProxyConversationsCompacted int64            `json:"model_proxy_conversations_compacted,omitempty"`
+	ModelProxyAttachmentsRemoved     int64            `json:"model_proxy_attachments_removed,omitempty"`
+	ModelProxyRecordedBytesFreed     int64            `json:"model_proxy_recorded_bytes_freed,omitempty"`
+	ModelProxyRecordedBytesAfter     int64            `json:"model_proxy_recorded_bytes_after,omitempty"`
+	Vacuumed                         bool             `json:"vacuumed"`
+	DatabaseBytesBefore              int64            `json:"database_bytes_before"`
+	DatabaseBytesAfter               int64            `json:"database_bytes_after"`
+	WALBytesBefore                   int64            `json:"wal_bytes_before"`
+	WALBytesAfter                    int64            `json:"wal_bytes_after"`
+	FinishedAt                       string           `json:"finished_at"`
+	Warnings                         []string         `json:"warnings,omitempty"`
 }
 
 const maintenanceFileGrace = 10 * time.Minute
@@ -112,6 +116,62 @@ func (s *Service) CleanJunk(ctx context.Context) (MaintenanceResult, error) {
 	result.Warnings = warnings
 	result.FinishedAt = app.Now()
 	return result, nil
+}
+
+// PruneModelProxyRecords enforces the configured model-proxy retention policy
+// and then compacts the database so deleted payload pages are returned to the
+// filesystem.
+func (s *Service) PruneModelProxyRecords(ctx context.Context) (MaintenanceResult, error) {
+	result := MaintenanceResult{Action: "prune_model_proxy", Message: "模型代理记录已清理", FinishedAt: app.Now()}
+	if attachments, err := s.PurgeModelProxyAttachments(ctx); err != nil {
+		result.Warnings = append(result.Warnings, fmt.Sprintf("清理模型代理附件失败: %v", err))
+	} else {
+		result.ModelProxyAttachmentsRemoved = attachments.AttachmentsRemoved
+		result.FilesRemoved += attachments.FilesRemoved
+		result.BytesFreed += attachments.FileBytesFreed
+		result.Warnings = append(result.Warnings, attachments.Warnings...)
+	}
+	retention, err := s.EnforceModelProxyRetention(ctx)
+	if err != nil {
+		return result, err
+	}
+	result.RecordsDeleted = retention.RowsDeleted
+	result.DeletedByTable = retention.DeletedByTable
+	result.ModelProxyConversationsCompacted = retention.ConversationsCompacted
+	result.ModelProxyRecordedBytesFreed = retention.BytesFreed
+	result.ModelProxyRecordedBytesAfter = retention.TotalBytesAfter
+	result.FilesRemoved += retention.FilesDeleted
+	result.BytesFreed += retention.FileBytesFreed
+	result.Warnings = append(result.Warnings, retention.Warnings...)
+
+	vacuumed, dbBefore, dbAfter, walBefore, walAfter, warnings := s.vacuumDatabase(ctx, result.Warnings)
+	result.Vacuumed = vacuumed
+	result.DatabaseBytesBefore = dbBefore
+	result.DatabaseBytesAfter = dbAfter
+	result.WALBytesBefore = walBefore
+	result.WALBytesAfter = walAfter
+	result.Warnings = warnings
+	result.FinishedAt = app.Now()
+	if retention.ConversationsCompacted == 0 && retention.RowsDeleted == 0 && result.ModelProxyAttachmentsRemoved == 0 {
+		result.Message = "模型代理记录未超过保留上限，已压缩数据库"
+	} else {
+		result.Message = "模型代理记录内容已清理并压缩数据库，历史用量统计已保留"
+	}
+	return result, nil
+}
+
+// CompactDatabase checkpoints the WAL and runs VACUUM to return free SQLite
+// pages to the filesystem.
+func (s *Service) CompactDatabase(ctx context.Context) MaintenanceResult {
+	result := MaintenanceResult{Action: "compact_database", Message: "数据库已压缩", FinishedAt: app.Now()}
+	vacuumed, dbBefore, dbAfter, walBefore, walAfter, warnings := s.vacuumDatabase(ctx, nil)
+	result.Vacuumed = vacuumed
+	result.DatabaseBytesBefore = dbBefore
+	result.DatabaseBytesAfter = dbAfter
+	result.WALBytesBefore = walBefore
+	result.WALBytesAfter = walAfter
+	result.Warnings = warnings
+	return result
 }
 
 func (s *Service) ClearBusinessData(ctx context.Context) (MaintenanceResult, error) {

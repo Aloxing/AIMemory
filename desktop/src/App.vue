@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useAppStore } from '@/stores/app'
 import AppShell from '@/components/layout/AppShell.vue'
 import WindowControls from '@/components/layout/WindowControls.vue'
@@ -12,6 +13,13 @@ const desktop = isTauriRuntime()
 function retryBoot() {
   window.location.reload()
 }
+
+function suppressNativeContextMenu(event: MouseEvent) {
+  event.preventDefault()
+}
+
+onMounted(() => window.addEventListener('contextmenu', suppressNativeContextMenu))
+onBeforeUnmount(() => window.removeEventListener('contextmenu', suppressNativeContextMenu))
 </script>
 
 <template>

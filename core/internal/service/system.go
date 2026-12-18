@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -308,25 +309,27 @@ func (s *Service) ClearAccessLogs(ctx context.Context) (int64, error) {
 // ---------------------------------------------------------------------------
 
 type SystemStatus struct {
-	Version           string   `json:"version"`
-	StartedAt         string   `json:"started_at"`
-	UptimeSeconds     int64    `json:"uptime_seconds"`
-	Host              string   `json:"host"`
-	Port              int      `json:"port"`
-	APIBaseURL        string   `json:"api_base_url"`
-	MCPURL            string   `json:"mcp_url"`
-	DataDir           string   `json:"data_dir"`
-	DatabasePath      string   `json:"database_path"`
-	DatabaseSizeBytes int64    `json:"database_size_bytes"`
-	StorageBytes      int64    `json:"storage_bytes"`
-	SchemaVersion     int      `json:"schema_version"`
-	BindLoopbackOnly  bool     `json:"bind_loopback_only"`
-	AttachmentCount   int      `json:"attachment_count"`
-	OpenAPIAvailable  bool     `json:"openapi_available"`
-	MCPAvailable      bool     `json:"mcp_available"`
-	AuthMode          string   `json:"auth_mode"`
-	ServiceStartedAt  string   `json:"service_started_at"`
-	LANURLs           []string `json:"lan_urls,omitempty"`
+	Version                 string   `json:"version"`
+	StartedAt               string   `json:"started_at"`
+	UptimeSeconds           int64    `json:"uptime_seconds"`
+	Host                    string   `json:"host"`
+	Port                    int      `json:"port"`
+	APIBaseURL              string   `json:"api_base_url"`
+	MCPURL                  string   `json:"mcp_url"`
+	DataDir                 string   `json:"data_dir"`
+	DatabasePath            string   `json:"database_path"`
+	DatabaseSizeBytes       int64    `json:"database_size_bytes"`
+	StorageBytes            int64    `json:"storage_bytes"`
+	SchemaVersion           int      `json:"schema_version"`
+	BindLoopbackOnly        bool     `json:"bind_loopback_only"`
+	AttachmentCount         int      `json:"attachment_count"`
+	OpenAPIAvailable        bool     `json:"openapi_available"`
+	MCPAvailable            bool     `json:"mcp_available"`
+	AuthMode                string   `json:"auth_mode"`
+	ServiceStartedAt        string   `json:"service_started_at"`
+	ModelProxyRecords       int      `json:"model_proxy_records"`
+	ModelProxyRecordedBytes int64    `json:"model_proxy_recorded_bytes"`
+	LANURLs                 []string `json:"lan_urls,omitempty"`
 }
 
 func (s *Service) SystemStatus(ctx context.Context) (*SystemStatus, error) {
@@ -336,6 +339,18 @@ func (s *Service) SystemStatus(ctx context.Context) (*SystemStatus, error) {
 	}
 	var attachments int
 	_ = s.DB().GetContext(ctx, &attachments, `SELECT COUNT(*) FROM attachments WHERE deleted_at IS NULL`)
+	var proxyUsage struct {
+		Records int   `db:"records"`
+		Bytes   int64 `db:"bytes"`
+	}
+	_ = s.DB().GetContext(ctx, &proxyUsage, `
+		SELECT COUNT(*) AS records,
+			COALESCE(SUM(CASE WHEN json_valid(metadata)
+				THEN CAST(COALESCE(json_extract(metadata, '$.recorded_bytes'), 0) AS INTEGER)
+				ELSE 0 END), 0) AS bytes
+		FROM conversations
+		WHERE CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.origin') = 'model_proxy' ELSE 0 END
+			AND CASE WHEN json_valid(metadata) THEN COALESCE(json_extract(metadata, '$.retention_archived'), 0) ELSE 0 END = 0`)
 	apiBase := ""
 	mcpURL := ""
 	if s.Port > 0 {
@@ -354,6 +369,7 @@ func (s *Service) SystemStatus(ctx context.Context) (*SystemStatus, error) {
 		StorageBytes: dirSizeSafe(s.Store.DataDir), SchemaVersion: s.Store.SchemaVersion(),
 		BindLoopbackOnly: loopback, AttachmentCount: attachments, OpenAPIAvailable: true, MCPAvailable: true,
 		AuthMode: "service-token + api-keys", ServiceStartedAt: app.Timestamp(s.StartedAt),
+		ModelProxyRecords: proxyUsage.Records, ModelProxyRecordedBytes: proxyUsage.Bytes,
 		LANURLs: lanURLs,
 	}, nil
 }
@@ -491,7 +507,10 @@ func (s *Service) Dashboard(ctx context.Context) (*DashboardStats, error) {
 	}
 	for _, c := range counts {
 		where := "deleted_at IS NULL"
-		if c.table == "tool_calls" {
+		if c.table == "tool_calls" || c.table == "model_runs" {
+			// Token/usage statistics are cumulative and must survive retention
+			// compaction and conversation soft-deletion, matching the API key
+			// usage dashboards.
 			where = "1 = 1"
 		}
 		if err := s.DB().GetContext(ctx, c.dest, fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE %s", c.table, where)); err != nil {
@@ -501,11 +520,11 @@ func (s *Service) Dashboard(ctx context.Context) (*DashboardStats, error) {
 	_ = s.DB().GetContext(ctx, &st.MessageCount, `SELECT COUNT(*) FROM messages WHERE deleted_at IS NULL`)
 	var input, output, reasoning, cached, total sql.NullInt64
 	_ = s.DB().QueryRowContext(ctx, `SELECT SUM(input_tokens), SUM(output_tokens), SUM(reasoning_tokens), SUM(cached_tokens), SUM(total_tokens)
-		FROM model_runs WHERE deleted_at IS NULL`).Scan(&input, &output, &reasoning, &cached, &total)
+		FROM model_runs`).Scan(&input, &output, &reasoning, &cached, &total)
 	st.InputTokens, st.OutputTokens, st.ReasoningTokens, st.CachedTokens, st.TotalTokens = nullInt64ToPtr(input), nullInt64ToPtr(output), nullInt64ToPtr(reasoning), nullInt64ToPtr(cached), nullInt64ToPtr(total)
-	_ = s.DB().GetContext(ctx, &st.CompletedRuns, `SELECT COUNT(*) FROM model_runs WHERE deleted_at IS NULL AND status = 'completed'`)
-	_ = s.DB().GetContext(ctx, &st.FailedRuns, `SELECT COUNT(*) FROM model_runs WHERE deleted_at IS NULL AND status = 'failed'`)
-	_ = s.DB().GetContext(ctx, &st.PendingRuns, `SELECT COUNT(*) FROM model_runs WHERE deleted_at IS NULL AND status NOT IN ('completed', 'failed')`)
+	_ = s.DB().GetContext(ctx, &st.CompletedRuns, `SELECT COUNT(*) FROM model_runs WHERE status = 'completed'`)
+	_ = s.DB().GetContext(ctx, &st.FailedRuns, `SELECT COUNT(*) FROM model_runs WHERE status = 'failed'`)
+	_ = s.DB().GetContext(ctx, &st.PendingRuns, `SELECT COUNT(*) FROM model_runs WHERE status NOT IN ('completed', 'failed')`)
 	denom := st.CompletedRuns + st.FailedRuns
 	if denom > 0 {
 		rate := float64(st.CompletedRuns) / float64(denom) * 100
@@ -533,7 +552,7 @@ func (s *Service) Dashboard(ctx context.Context) (*DashboardStats, error) {
 		SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed,
 		SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
 		SUM(reasoning_tokens) AS reasoning_tokens, SUM(cached_tokens) AS cached_tokens, SUM(total_tokens) AS total_tokens
-		FROM model_runs WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ?
+		FROM model_runs WHERE substr(created_at, 1, 10) >= ?
 		GROUP BY substr(created_at, 1, 10) ORDER BY day`, start.Format("2006-01-02"))
 	if err != nil {
 		return nil, err
@@ -571,7 +590,7 @@ func (s *Service) Dashboard(ctx context.Context) (*DashboardStats, error) {
 	_ = s.DB().SelectContext(ctx, &usageRows, `SELECT provider_id, model_id, COUNT(*) AS runs,
 		SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
 		SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(total_tokens) AS total_tokens
-		FROM model_runs WHERE deleted_at IS NULL GROUP BY provider_id, model_id
+		FROM model_runs GROUP BY provider_id, model_id
 		ORDER BY runs DESC LIMIT 8`)
 	for _, u := range usageRows {
 		item := ModelUsageItem{ProviderID: u.ProviderID.String, ModelID: u.ModelID.String, Runs: u.Runs, TotalTokens: nullInt64ToPtr(u.Total)}
@@ -718,17 +737,30 @@ func (s *Service) ListSettings(ctx context.Context) ([]Setting, error) {
 func (s *Service) UpdateSetting(ctx context.Context, key string, value json.RawMessage) error {
 	key = strings.TrimSpace(key)
 	switch key {
-	case "general", "security", "appearance":
+	case "general", "security", "appearance", retentionSettingKey:
 	default:
 		return validation("key", "不支持的设置项")
 	}
 	if !json.Valid(value) {
 		return validation("value", "设置值不是合法 JSON")
 	}
+	if key == retentionSettingKey {
+		if err := validateRetentionSettings(value); err != nil {
+			return err
+		}
+	}
 	_, err := s.DB().ExecContext(ctx, `INSERT INTO app_settings(key, value, updated_at) VALUES (?, ?, ?)
 		ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
 		key, string(value), app.Now())
-	return err
+	if err != nil {
+		return err
+	}
+	if key == retentionSettingKey {
+		if _, enforceErr := s.EnforceModelProxyRetention(ctx); enforceErr != nil {
+			log.Printf("[model-proxy-retention] enforce after settings update: %v", enforceErr)
+		}
+	}
+	return nil
 }
 
 // ---------------------------------------------------------------------------
