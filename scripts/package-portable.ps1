@@ -39,42 +39,37 @@ Copy-Item -LiteralPath $desktopExe -Destination (Join-Path $stage "AIMemory.exe"
 Copy-Item -LiteralPath $coreExe -Destination (Join-Path $stage "binaries\aimemory.exe")
 
 $readme = @"
-AIMemory $Version - Windows x64 portable
+AIMemory $Version - Windows x64 便携版
 ========================================
 
-Run:
+运行:
   AIMemory.exe
 
-The desktop app starts the bundled Go Core Service automatically and shuts it
-down when the app exits. Data is stored locally in:
-  %LOCALAPPDATA%\AIMemoryData
+AIMemory 是一款本地记忆管理软件，用于把散落在不同 AI 对话中的项目背景、
+历史决策、知识和上下文整理到一起，让不同模型之间的协作可以延续。
 
-Do not separate AIMemory.exe from the binaries\ folder. This is a portable
-build; no installer or registry entries are required.
+首次使用:
+  1. 双击 AIMemory.exe 启动。
+  2. 创建项目，导入或新建对话，整理项目知识。
+  3. 在上下文工作台中选择需要的内容，预览并保存上下文快照。
+  4. 需要外部 AI 接入时，创建 API Key 并按需授权项目范围。
 
-First-run checklist:
-  1. Create a project.
-  2. Import a provider request/response JSON on the Conversations page, or add
-     knowledge manually.
-  3. Create an API key under API & MCP if another AI client should use REST or
-     MCP. The desktop app prefers loopback port 8787 and falls back to a random
-     port if 8787 is already occupied.
-  4. For the model proxy, add a provider and model under Models, create an API
-     key with model:invoke, then call /v1/chat/completions, /v1/responses, or
-     /v1/models on the running service. Optional X-AIMemory-Context-Length and
-     X-AIMemory-Reasoning-Effort headers control per-request input context and
-     thinking effort; /v1/models also returns context length and capabilities.
-  5. For a guaranteed fixed MCP/REST port, run the standalone core service with
-     a fixed --port (the source repository includes the README and OpenAPI
-     guidance).
+数据与隐私:
+  项目、对话、知识、文档与备份都保存在本机。
+  默认数据目录: %LOCALAPPDATA%\AIMemoryData
+  不需要注册账号，也不需要把资料上传到云端。
+  删除程序文件不会自动删除本机数据；清理前请先创建备份。
 
-Known limits in this version: the model proxy forwards same-protocol OpenAI /
-DeepSeek Chat and Responses (and OpenAI-compatible Chat) only; cross-protocol
-conversion (Anthropic/Gemini), request retries, the model tool executor, project
-import, PostgreSQL/pgvector, and vector search are not implemented. The in-app
-About page lists the exact current capabilities and limits.
+注意:
+  请勿将 AIMemory.exe 与 binaries 文件夹分离。
+
+许可:
+  PolyForm Noncommercial License 1.0.0
+  仅允许非商业用途；商业使用需另行取得版权所有者授权。
+  完整条款请查看同目录的 LICENSE 文件。
 "@
 Set-Content -LiteralPath (Join-Path $stage "README.txt") -Value $readme -Encoding UTF8
+Copy-Item -LiteralPath (Join-Path $root "LICENSE") -Destination (Join-Path $stage "LICENSE")
 
 if (Test-Path $zip) {
     Remove-Item -Force -LiteralPath $zip

@@ -10,6 +10,10 @@ AIMemory 是一款面向个人与小团队的本地记忆管理软件。它把�
 
 > 截图中的项目、对话、知识、API Key 与用量均为虚构示例数据，不包含真实项目资料或个人隐私。
 
+## 下载
+
+Windows 64 位安装包（MSI）与免安装便携版（ZIP）可在 [Releases](https://github.com/Aloxing/AIMemory/releases) 获取。
+
 ---
 
 ## 它解决什么问题
