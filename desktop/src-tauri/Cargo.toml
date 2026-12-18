@@ -1,0 +1,25 @@
+[package]
+name = "aimemory-desktop"
+version = "1.0.0"
+description = "AIMemory - cross-model memory and project context workspace"
+authors = ["AIMemory"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+panic = "abort"
+codegen-units = 16
+lto = false
+opt-level = 2
+strip = true

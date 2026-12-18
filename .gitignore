@@ -1,0 +1,30 @@
+# Local working data and QA artifacts
+.tmp/
+**/.tmp/
+*.log
+
+# Private design assets and reference screenshots from real data
+design/
+docs/screenshots/
+
+# Go build output
+core/bin/
+
+# Packaged portable release
+release/
+
+# Frontend
+desktop/node_modules/
+desktop/dist/
+desktop/.env.local
+desktop/.env.*.local
+
+# Tauri / Rust
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

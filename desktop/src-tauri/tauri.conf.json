@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AIMemory",
+  "version": "1.0.0",
+  "identifier": "com.aimemory.desktop",
+  "build": {
+    "beforeDevCommand": "node scripts/prepare-backend.mjs && pnpm dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "node scripts/prepare-backend.mjs && pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "AIMemory",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700,
+        "resizable": true,
+        "decorations": false,
+        "center": true,
+        "backgroundColor": "#0a0a0a",
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: asset: http://asset.localhost; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; media-src 'self' blob: data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../core/bin/aimemory.exe": "binaries/aimemory.exe"
+    },
+    "shortDescription": "AIMemory — 跨模型记忆与项目上下文工作台",
+    "longDescription": "AIMemory 是独立于具体大语言模型供应商的本地记忆管理系统，保存完整交互结构并将项目历史转成外部 AI 可直接使用的上下文。"
+  }
+}

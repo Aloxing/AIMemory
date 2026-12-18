@@ -1,0 +1,56 @@
+// AIMemory Design System tokens
+// Base scale, typography aliases and motion primitives shared by all themes.
+
+$font-sans: 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+$font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+$font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, 'Times New Roman', serif;
+
+$radius-xs: 3px;
+$radius-sm: 6px;
+$radius-md: 9px;
+$radius-lg: 14px;
+$radius-xl: 18px;
+
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+
+$topbar-height: 48px;
+$statusbar-height: 28px;
+$tabs-height: 34px;
+$control-height: 30px;
+$control-height-sm: 26px;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+$dur-fast: 110ms;
+$dur-base: 170ms;
+$dur-slow: 280ms;
+
+$breakpoint-compact: 1180px;
+
+@mixin focus-ring {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+@mixin dense-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}

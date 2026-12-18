@@ -1,0 +1,177 @@
+// AIMemory theme tokens — dark console with emerald accent, inspired by the
+// reference dashboard supplied by the user. Dark is the default. The colour
+// system is intentionally quiet: near-black canvas, layered graphite surfaces,
+// a single emerald accent, and semantic colours reserved for status.
+
+:root,
+[data-theme='dark'] {
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, 'Times New Roman', serif;
+
+  color-scheme: dark;
+
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --bg-app: #0a0a0a;
+  --bg-topbar: #0d0d0d;
+  --bg-sidebar: #171717;
+  --bg-main: #0a0a0a;
+  --bg-tabs: #111111;
+  --surface-1: #171717;
+  --surface-2: #1c1c1c;
+  --surface-3: #242424;
+  --surface-4: #2f2f2f;
+  --surface-hover: #1f1f1f;
+  --surface-active: #262626;
+  --surface-inset: #111111;
+  --overlay: rgba(0, 0, 0, 0.76);
+
+  --border: #262626;
+  --border-subtle: #1f1f1f;
+  --border-strong: #3a3a3a;
+  --border-focus: #00bc7d;
+
+  --text-1: #fafafa;
+  --text-2: #d4d4d8;
+  --text-3: #a1a1aa;
+  --text-4: #71717a;
+  --text-inverse: #0a0a0a;
+
+  --accent: #00bc7d;
+  --accent-strong: #22d394;
+  --accent-soft: rgba(0, 188, 125, 0.12);
+  --accent-softer: rgba(0, 188, 125, 0.06);
+  --accent-border: rgba(0, 188, 125, 0.28);
+  --accent-contrast: #04160f;
+
+  // Kept as semantic aliases for the optional Memory Inbox reading view.
+  --gold: #00bc7d;
+  --gold-ink: #7df5c6;
+  --gold-soft: rgba(0, 188, 125, 0.12);
+  --gold-border: rgba(0, 188, 125, 0.28);
+
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.1);
+  --success-border: rgba(52, 211, 153, 0.28);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.1);
+  --warning-border: rgba(251, 191, 36, 0.28);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.1);
+  --danger-border: rgba(248, 113, 113, 0.3);
+  --purple: #a78bfa;
+  --purple-soft: rgba(167, 139, 250, 0.1);
+  --purple-border: rgba(167, 139, 250, 0.28);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.1);
+  --info-border: rgba(96, 165, 250, 0.28);
+  --amber-soft: rgba(251, 191, 36, 0.1);
+
+  --chart-1: #00bc7d;
+  --chart-2: #38bdf8;
+  --chart-3: #fbbf24;
+  --chart-4: #a78bfa;
+  --chart-5: #f87171;
+  --chart-6: #34d399;
+  --chart-1-soft: rgba(0, 188, 125, 0.16);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.65);
+  --focus-ring: rgba(0, 188, 125, 0.65);
+  --scroll-thumb: #3f3f46;
+  --scroll-thumb-hover: #52525b;
+  --selection: rgba(0, 188, 125, 0.22);
+  --grid-line: transparent;
+  --code-bg: #0d0d0d;
+  --code-border: #262626;
+  --track: #262626;
+  --skeleton-a: #18181b;
+  --skeleton-b: #27272a;
+  --topbar-glass: rgba(13, 13, 13, 0.94);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-app: #f6f6f7;
+  --bg-topbar: #ffffff;
+  --bg-sidebar: #fafafa;
+  --bg-main: #f6f6f7;
+  --bg-tabs: #f1f1f3;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #ececef;
+  --surface-4: #e4e4e7;
+  --surface-hover: #f3f4f4;
+  --surface-active: #ececef;
+  --surface-inset: #fafafa;
+  --overlay: rgba(9, 9, 11, 0.42);
+
+  --border: #e4e4e7;
+  --border-subtle: #f0f0f2;
+  --border-strong: #d4d4d8;
+  --border-focus: #047857;
+
+  --text-1: #09090b;
+  --text-2: #3f3f46;
+  --text-3: #71717a;
+  --text-4: #a1a1aa;
+  --text-inverse: #fafafa;
+
+  --accent: #047857;
+  --accent-strong: #065f46;
+  --accent-soft: rgba(4, 120, 87, 0.09);
+  --accent-softer: rgba(4, 120, 87, 0.045);
+  --accent-border: rgba(4, 120, 87, 0.24);
+  --accent-contrast: #ffffff;
+
+  --gold: #047857;
+  --gold-ink: #065f46;
+  --gold-soft: rgba(4, 120, 87, 0.08);
+  --gold-border: rgba(4, 120, 87, 0.24);
+
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.08);
+  --success-border: rgba(5, 150, 105, 0.24);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.08);
+  --warning-border: rgba(217, 119, 6, 0.24);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.24);
+  --purple: #7c3aed;
+  --purple-soft: rgba(124, 58, 237, 0.08);
+  --purple-border: rgba(124, 58, 237, 0.24);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.08);
+  --info-border: rgba(37, 99, 235, 0.24);
+  --amber-soft: rgba(217, 119, 6, 0.08);
+
+  --chart-1: #047857;
+  --chart-2: #0284c7;
+  --chart-3: #d97706;
+  --chart-4: #7c3aed;
+  --chart-5: #dc2626;
+  --chart-6: #059669;
+  --chart-1-soft: rgba(4, 120, 87, 0.12);
+
+  --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
+  --shadow-md: 0 10px 28px rgba(9, 9, 11, 0.1);
+  --shadow-lg: 0 28px 80px rgba(9, 9, 11, 0.18);
+  --focus-ring: rgba(4, 120, 87, 0.55);
+  --scroll-thumb: #d4d4d8;
+  --scroll-thumb-hover: #a1a1aa;
+  --selection: rgba(4, 120, 87, 0.16);
+  --grid-line: transparent;
+  --code-bg: #fafafa;
+  --code-border: #e4e4e7;
+  --track: #e4e4e7;
+  --skeleton-a: #f4f4f5;
+  --skeleton-b: #ececef;
+  --topbar-glass: rgba(255, 255, 255, 0.95);
+}

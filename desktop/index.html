@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" as="image" href="/favicon.png" />
+    <title>AIMemory</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('aimemory.theme.v2') || 'dark';
+          var resolved = stored === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+            : stored;
+          document.documentElement.dataset.theme = resolved === 'light' ? 'light' : 'dark';
+        } catch (e) {
+            document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
+    <style id="initial-splash-style">
+      :root {
+        color-scheme: dark;
+        --boot-bg: #0a0a0a;
+        --boot-text: #fafafa;
+        --boot-muted: #a1a1aa;
+        --boot-accent: #00bc7d;
+        --boot-glow: rgba(0, 188, 125, 0.08);
+        --boot-bar: #242424;
+      }
+
+      [data-theme='light'] {
+        color-scheme: light;
+        --boot-bg: #f6f6f7;
+        --boot-text: #09090b;
+        --boot-muted: #71717a;
+        --boot-accent: #047857;
+        --boot-glow: rgba(4, 120, 87, 0.07);
+        --boot-bar: #e4e4e7;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      html {
+        background: var(--boot-bg);
+      }
+
+      body {
+        background: var(--boot-bg);
+        color: var(--boot-text);
+        font-family: 'Inter Variable', 'Inter', 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow: hidden;
+      }
+
+      #app {
+        height: 100%;
+      }
+
+      .boot-splash {
+        height: 100vh;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background:
+          radial-gradient(circle at 50% 43%, var(--boot-glow), transparent 43%),
+          var(--boot-bg);
+      }
+
+      .boot-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+
+      .boot-brand__icon {
+        width: 64px;
+        height: 64px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .boot-brand__icon img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .boot-brand__name {
+        color: var(--boot-text);
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+
+      .boot-sub {
+        margin: 16px 0 0;
+        color: var(--boot-muted);
+        font-size: 13px;
+        line-height: 1.6;
+        text-align: center;
+      }
+
+      .boot-bar {
+        width: 160px;
+        height: 2px;
+        margin-top: 22px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--boot-bar);
+      }
+
+      .boot-bar span {
+        display: block;
+        width: 45%;
+        height: 100%;
+        border-radius: 2px;
+        background: var(--boot-accent);
+        animation: boot-initial-slide 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+
+      @keyframes boot-initial-slide {
+        0% {
+          transform: translateX(-120%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .boot-bar span {
+          width: 100%;
+          animation: none;
+          opacity: 0.65;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot-splash" role="status" aria-live="polite" aria-label="正在启动 AIMemory" data-tauri-drag-region="deep">
+        <div class="boot-brand">
+          <span class="boot-brand__icon"><img src="/favicon.png" alt="" aria-hidden="true" /></span>
+          <span class="boot-brand__name">AIMemory</span>
+        </div>
+        <p class="boot-sub">正在启动本地记忆服务…</p>
+        <div class="boot-bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
