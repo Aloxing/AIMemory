@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, ref } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
@@ -34,23 +36,23 @@ const duration = computed(() => {
       <span class="tool-call-block__icon"><Icon name="wrench" :size="14" /></span>
       <span class="tool-call-block__name mono">{{ toolName }}</span>
       <BaseBadge :tone="(TOOL_STATUS_TONE[status] as any) || 'muted'" dot>{{ TOOL_STATUS_LABELS[status] || status }}</BaseBadge>
-      <span v-if="callId" class="tool-call-block__call-id mono">call_id: {{ callId }}</span>
-      <BaseBadge v-if="synthesized" tone="warning">ID 为适配器补全</BaseBadge>
+      <span v-if="callId" class="tool-call-block__call-id mono">{{ t("call_id:") }} {{ callId }}</span>
+      <BaseBadge v-if="synthesized" tone="warning">{{ t("ID 为适配器补全") }}</BaseBadge>
       <span v-if="duration" class="tool-call-block__duration">{{ duration }}</span>
       <Icon :name="open ? 'chevron-down' : 'chevron-right'" :size="13" class="tool-call-block__chevron" />
     </button>
     <div v-if="open" class="tool-call-block__body">
       <div class="tool-call-section">
         <div class="row-between">
-          <span class="eyebrow">Arguments</span>
-          <BaseBadge v-if="invalidArgs" tone="warning">Provider 参数不是合法 JSON，已原样保留</BaseBadge>
+          <span class="eyebrow">{{ t("Arguments") }}</span>
+          <BaseBadge v-if="invalidArgs" tone="warning">{{ t("Provider 参数不是合法 JSON，已原样保留") }}</BaseBadge>
         </div>
         <JsonViewer :value="args" :default-depth="2" max-height="220px" class="mt-4" />
       </div>
 
       <div class="tool-call-section">
         <div class="row-between">
-          <span class="eyebrow">Lifecycle</span>
+          <span class="eyebrow">{{ t("Lifecycle") }}</span>
           <span v-if="call?.started_at" class="dim" style="font-size: 10.5px">
             {{ formatDateTime(call.started_at, { seconds: true }) }} → {{ call?.completed_at ? formatDateTime(call.completed_at, { seconds: true }) : '—' }}
           </span>
@@ -63,25 +65,25 @@ const duration = computed(() => {
             <span class="tool-log__detail">{{ typeof log.detail === 'string' ? log.detail : JSON.stringify(log.detail) }}</span>
           </div>
         </div>
-        <div v-else class="field-hint mt-4">尚未记录执行日志。{{ !call ? '该内容块没有关联到 tool_calls 记录。' : '' }}</div>
+        <div v-else class="field-hint mt-4">{{ t("尚未记录执行日志。") }}{{ !call ? t('该内容块没有关联到 tool_calls 记录。') : '' }}</div>
       </div>
 
       <div class="tool-call-section">
         <div class="row-between">
-          <span class="eyebrow">Result</span>
+          <span class="eyebrow">{{ t("Result") }}</span>
           <BaseBadge v-if="result" :tone="result.status === 'success' ? 'success' : 'danger'">{{ result.status }}</BaseBadge>
         </div>
         <template v-if="result">
           <div v-if="result.error" class="callout callout--danger mt-4"><Icon name="alert" :size="13" /><span>{{ result.error }}</span></div>
           <JsonViewer :value="result.output" :default-depth="1" max-height="220px" class="mt-4" />
         </template>
-        <div v-else class="field-hint mt-4">尚未记录工具结果，状态为 {{ TOOL_STATUS_LABELS[status] || status }}。</div>
+        <div v-else class="field-hint mt-4">{{ t("尚未记录工具结果，状态为") }} {{ TOOL_STATUS_LABELS[status] || status }}{{ t("。") }}</div>
       </div>
 
       <div class="row-between tool-call-block__footer">
-        <span class="dim">调用关联的原始记录保存在 tool_calls / tool_results / tool_execution_logs 表中。</span>
+        <span class="dim">{{ t("调用关联的原始记录保存在 tool_calls / tool_results / tool_execution_logs 表中。") }}</span>
         <div class="row gap-4">
-          <CopyButton v-if="callId" :text="callId" label="复制 call_id" tooltip="复制 call_id" />
+          <CopyButton v-if="callId" :text="callId" :label='t("复制 call_id")' :tooltip='t("复制 call_id")' />
         </div>
       </div>
     </div>

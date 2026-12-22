@@ -170,7 +170,7 @@ Windows 上某些客户端在调用 `npx` 时会错误处理带空格的参数�
 
 ```powershell
 # 使用便携版目录中的 Core 示例
-cd <解压目录>\AIMemory-1.0.0-win-x64
+cd <解压目录>\AIMemory-1.1.0-win-x64
 .\binaries\aimemory.exe --data-dir "$env:LOCALAPPDATA\AIMemoryData" --port 8787
 ```
 

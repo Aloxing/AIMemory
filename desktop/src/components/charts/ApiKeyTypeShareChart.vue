@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import BaseChart from './BaseChart.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -57,6 +59,6 @@ const option = computed(() => {
 </script>
 
 <template>
-  <BaseChart v-if="hasData" :option="option" height="230px" aria-label="API Key 调用类型 Token 占比" />
-  <EmptyState v-else icon="bar-chart" title="暂无 Token 占比" description="当前时间区间内没有可按类型汇总的 Token 数据。" compact />
+  <BaseChart v-if="hasData" :option="option" height="230px" :aria-label='t("API Key 调用类型 Token 占比")' />
+  <EmptyState v-else icon="bar-chart" :title='t("暂无 Token 占比")' :description='t("当前时间区间内没有可按类型汇总的 Token 数据。")' compact />
 </template>

@@ -1,6 +1,6 @@
 # AIMemory 架构设计
 
-本文件描述 AIMemory v1.0.0 的**实际实现**，而不是未来规划。需求文档中属于后续阶段的能力（跨协议模型转换、反向协议转换、工具执行器、PostgreSQL 等）在本文末尾集中列出，避免把设计目标误读为已经交付的功能。
+本文件描述 AIMemory v1.1.0 的**实际实现**，而不是未来规划。需求文档中属于后续阶段的能力（跨协议模型转换、反向协议转换、工具执行器、PostgreSQL 等）在本文末尾集中列出，避免把设计目标误读为已经交付的功能。
 
 ## 1. 设计目标
 
@@ -71,6 +71,7 @@
 ### 2.2 Tauri 壳
 
 - `desktop/src-tauri/src/main.rs` 负责启动、读取握手、保存 `Child` 与 `ChildStdin`、提供 `service_info` / `set_core_port` / `clear_webview_cache` / `restart_core` / `save_backup_as` / `pick_backup_file` / `restore_backup` 命令以及退出清理。备份恢复与局域网开关通过同一个 Core 重启路径生效。
+- 桌面端数据目录默认是 `%LOCALAPPDATA%\AIMemoryData`，但可在 `pick_data_directory` / `migrate_data_directory` 命令中迁移：`migrate_data_directory` 校验目标为空文件夹且不与当前目录互相包含，停止 Core、递归复制整个数据目录、把新路径写入应用配置目录下的 `data-location.json`（Tauri `app_config_dir`），以新目录启动 Core；成功后删除原目录，失败时恢复原目录配置并用旧目录重启 Core。`data_dir()` 每次解析配置，因此迁移后备份、恢复、固定端口等路径自动切换；设置页 Storage 分区提供入口和确认对话框。
 - 桌面端优先使用固定 Core 端口（默认 `8787`，保存在数据目录的 `desktop-preferences.json`，可在 API 与 MCP 页面修改）；端口被占用或固定端口启动失败时自动回退到随机空闲端口。`service_info` 返回实际端口、首选端口与是否发生回退。
 - 窗口使用 `backgroundColor: #0a0a0a`，`index.html` 内联启动页与页面样式在首帧即可显示；`main.ts` 立即挂载 App，再等待 `initRuntime()` 与 `router.isReady()`，避免 HTML/CSS/JS 或 Core 启动期间出现白屏。
 - Windows 下使用 `CREATE_NO_WINDOW` 防止控制台窗口闪烁。
@@ -300,13 +301,14 @@ API 列表路由在列表查询中过滤项目范围；详情路由禁止访问�
 - 三个接口均要求 `settings:admin`；清除数据还会递增 Core 数据版本。设置页“Maintenance”分区集中提供三个带确认的维护按钮。
 - `POST /api/v1/system/maintenance/prune-model-proxy`：先清理旧代理对话的附件行与文件并执行模型代理保留检查（同时清理用户已软删除的代理记录内容），再执行 SQLite `WAL checkpoint` / `VACUUM` 回收空间，返回清理内容的历史对话数、估算释放字节与压缩前后数据库大小；设置页“数据维护”中的模型代理保留卡片可修改上限并触发此操作，清理后历史 API Key 用量统计仍然保留。
 - 备份：`GET/POST /api/v1/system/backups` 维持 `VACUUM INTO` 列表与创建，`DELETE /api/v1/system/backups/{name}` 删除备份文件；桌面端用原生保存对话框另存为任意路径。恢复支持从列表备份或外部文件，先通过 `--validate-backup` 校验（SQLite 完整性与 AIMemory 必备表）、自动创建当前数据库安全备份，再停止 Core、替换 `database/aimemory.db` 并重启；目标启动失败时回退到安全备份。Core 还提供 `--validate-backup <path>` 独立校验模式。
+- 数据目录迁移：设置页 Storage 分区的“数据目录迁移”通过原生文件夹选择器选择空文件夹，确认后停止 Core、复制当前数据目录全部内容到新位置、写入 `data-location.json` 并重启 Core；成功后删除旧数据目录，失败时自动回到旧目录并重启 Core。迁移期间页面禁用自动刷新并显示进度状态，完成后自动重新加载以读取新的数据目录。
 - 网络：`app_settings.security.bind_loopback_only` 决定 Core 启动时是否监听 `0.0.0.0`（默认 true → `127.0.0.1`）；`--host` 可显式覆盖。局域网模式仅接受 API Key，服务令牌在非 loopback 请求返回 401；CORS 在局域网模式下允许任意 http(s) origin，关闭后仅允许 loopback/Tauri origin。Tauri 的 Core 客户端地址始终解析为 loopback，避免 `0.0.0.0` 被 WebView 当作目标地址。
 
 ## 8. 前端架构
 
 - 入口：`desktop/src/main.ts`；注册 Pinia/Router 并初始化主题后立即挂载 App，先显示启动页；`initRuntime()`（获取 baseURL/token）、首次路由就绪以及全部页面模块预加载完成后再进入 AppShell。
 - 启动预热：页面模块加载完成后，AppShell 在启动遮罩下依次访问所有静态一级页面，屏蔽工作区标签创建，等待网络请求静默后再恢复初始路由并显示界面。所有一级路由组件及其首屏数据已进入 KeepAlive 缓存，后续点击不再触发首次页面 chunk 与首屏数据加载。`waitForNetworkIdle` 通过 HTTP 请求计数与静默窗口判断预热完成。
-- 路由与缓存：hash 路由（与 Tauri 静态资源兼容）；动态路由 `/conversations/:id`、`/runs/:id` 不自动新建标签，`router.afterEach` 统一打开工作区标签并清空 Inspector payload；收件箱 `/inbox` 不使用全局 Inspector，而是由页面内的出处面板承接右侧区域。AppShell 用 `<KeepAlive :max="30">` 缓存路由视图，切页保留筛选、加载结果与滚动状态；顶部标签栏始终显示并采用胶囊式标签，左侧提供返回上一页按钮（读取浏览器历史并在无上一页时禁用，支持 Alt+←），标签区独立横向滚动，溢出时显示左右滚动按钮，激活标签自动滚入视口，标签上限 30；带浮层的组件在 `onDeactivated` 时关闭对话框、下拉菜单与附件灯箱，避免缓存页面遮挡当前页面。
+- 路由与缓存：hash 路由（与 Tauri 静态资源兼容）；动态路由 `/conversations/:id`、`/runs/:id` 不自动新建标签，`router.afterEach` 统一打开工作区标签并清空 Inspector payload；对话详情弹窗内部提供独立的数据详情面板，不依赖全局 Inspector。AppShell 用 `<KeepAlive :max="30">` 缓存路由视图，切页保留筛选、加载结果与滚动状态；顶部标签栏始终显示并采用胶囊式标签，左侧提供返回上一页按钮（读取浏览器历史并在无上一页时禁用，支持 Alt+←），标签区独立横向滚动，溢出时显示左右滚动按钮，激活标签自动滚入视口，标签上限 30；带浮层的组件在 `onDeactivated` 时关闭对话框、下拉菜单与附件灯箱，避免缓存页面遮挡当前页面。
 - 状态：Pinia stores：
   - `app`：布局持久化（`aimemory.layout.v3`，默认 252px 文字侧栏、Inspector 隐藏）、侧栏/Inspector 宽度、工作区标签、Inspector payload、search dialog 状态、运行时服务状态、数据版本号与自动刷新连接状态。
   - `settings`：主题（dark 默认 / light / system），主题 key 为 `aimemory.theme.v2`，resolved theme、后端设置项。
@@ -316,7 +318,6 @@ API 列表路由在列表查询中过滤项目范围；详情路由禁止访问�
 - 实时刷新：`useLiveDataSync` 在 AppShell 中每 2 秒轮询 `/api/v1/system/version`（窗口重新聚焦时立即检查）；Core 在成功写入或 API Key 更新 `last_used_at` 时递增版本号。版本变化触发 `app.dataRevision`，各页面通过 `useLiveRefresh` 静默重载自己的 loader；失活（KeepAlive deactivated）的页面不后台刷新，激活时若已有数据版本变化再补刷；图表在激活时 resize。项目设置页、手动编辑中的上下文预览和正在编辑的对话框会暂停刷新。
 - 视图路由：
   - 总览 `/`（`views/dashboard/OverviewDashboardView.vue`，指标卡 + 记忆增长面积图 + 最近记忆表）
-  - 记忆收件箱 `/inbox`（`views/inbox/MemoryInboxView.vue`，三栏阅读工作台，从侧栏顶部收件箱按钮进入）
   - 分析 `/insights`（KPI/Token/调用/模型图表与最近实体，`views/dashboard/DashboardView.vue`）
   - 项目 `/projects`、`/projects/:id`
   - 模型中心 `/models`、`/models/:id`
@@ -332,13 +333,14 @@ API 列表路由在列表查询中过滤项目范围；详情路由禁止访问�
   - 设置 `/settings`
 - 详情页面通过 query tab 保持可分享的状态，例如 `/projects/:id?tab=tasks`、`/api?tab=openapi`、`/settings?section=about`、`/context?project_id=...&snapshot=...`。
 - 主题：CSS 自定义属性 + `data-theme`；默认深色，主题偏好存于 `localStorage` 的 `aimemory.theme.v2`。ECharts 组件监听主题解析变化并重建配色。
+- 界面语言：`src/i18n/index.ts` 提供 `t()`、语言状态与 `setLanguage()`；`messages.zh.json` / `messages.en.json` 保存两套界面文案，`zhTerms.ts` 清理中文界面中残留的非必要英文术语。设置页“外观”中的语言选择器在切换后自动重新加载应用；中文与英文界面均可用于常规页面、设置、模态框与图表标签。
 - 大消息列表：消息时间线超过 100 条时切换为动态虚拟列表，使用绝对定位与测量高度；可以通过搜索框跳到对应消息。
-- 分页与按需加载：对话列表、知识、模型运行、推理运行列表、访问日志与 Run 事件统一每页 32 条，并支持服务端时间顺序；运行与访问日志搜索在数据库侧执行。模型运行与访问日志表格使用 `.page--fit` 视口布局：固定每页 32 行、固定行高、固定表头与分页条；列表容器随窗口高度伸缩，窗口本身不产生滚动条，列表内部仍可滚动。访问日志视图会收起顶部 API 概览卡以释放列表高度。`BasePagination` 为主题化数字分页（页码、省略号、首尾页与上一页/下一页），窄侧栏使用 compact 模式；推理运行列表使用 `showSinglePage`，即使当前不足 32 条也会显示页数信息。对话详情只加载最新 32 条消息，顶部“加载更早消息”按页补取；Run 详情只加载当前页的 Stream Events（默认 32 条）；上下文快照列表只返回摘要，打开快照或进入版本对比时才获取完整 `context` / `content_markdown`；收件箱对话预览只加载首段消息。
+- 分页与按需加载：对话列表、知识、模型运行、推理运行列表、访问日志与 Run 事件统一每页 32 条，并支持服务端时间顺序；运行与访问日志搜索在数据库侧执行。模型运行与访问日志表格使用 `.page--fit` 视口布局：固定每页 32 行、固定行高、固定表头与分页条；列表容器随窗口高度伸缩，窗口本身不产生滚动条，列表内部仍可滚动。访问日志视图会收起顶部 API 概览卡以释放列表高度。`BasePagination` 为主题化数字分页（页码、省略号、首尾页与上一页/下一页），窄侧栏使用 compact 模式；推理运行列表使用 `showSinglePage`，即使当前不足 32 条也会显示页数信息。对话详情只加载最新 32 条消息，顶部“加载更早消息”按页补取；Run 详情只加载当前页的 Stream Events（默认 32 条）；上下文快照列表只返回摘要，打开快照或进入版本对比时才获取完整 `context` / `content_markdown`。
 - 推理检查页同样使用 `.page--fit`：运行卡片单列展示并支持每页 32 条的服务端分页，点击卡片后通过模态框打开推理详情，不再使用左右分栏；运行时列表与模态框内的推理内容分别在各自区域内滚动，窗口本身不产生滚动条。`?run=<id>` 深链会直接打开对应推理模态框。
 - 知识页卡片采用单列全宽布局，一张卡片占一行；列表区域在固定视口内滚动，分页固定底部，不再以多列卡片挤压标题与内容。
 - API Keys 卡片同样采用单列全宽布局；API Keys 标签页使用 `.page--fit` 固定页头、概览与标签栏，卡片列表在固定区域内部滚动。卡片内部压缩为身份、Token 用量、权限/项目、元信息/操作四个横向信息区，降低单卡高度；整张卡片可点击并直接进入对应 Key 的用量仪表盘，卡片内撤销/删除按钮阻止冒泡。
-- 对话页改为单列全宽卡片列表，点击卡片在当前列表页打开详情模态框，不新增标签页；模态框内复用详情头部与消息时间线，时间线在模态框内滚动。深链 `/conversations/:id` 仍会打开同一模态框，关闭后返回列表。
-- 时间顺序：`TimeOrderToggle` + `useTimeOrder` 提供全局时间正序/倒序偏好（localStorage 持久化），项目、对话、知识、模型运行、推理、工具调用、上下文快照、模型中心与收件箱列表/卡片统一读取该偏好。
+- 对话页改为单列全宽卡片列表，点击卡片在当前列表页打开详情模态框，不新增标签页；模态框内复用详情头部与消息时间线，时间线在模态框内滚动。深链 `/conversations/:id` 仍会打开同一模态框，关闭后返回列表。模态框右侧内嵌数据详情面板，默认展示当前对话属性，点击消息右上角的面板图标后切换为消息属性与原始 JSON；面板不再挂在全局 Inspector 上，因此不会被模态框遮挡。
+- 时间顺序：`TimeOrderToggle` + `useTimeOrder` 提供全局时间正序/倒序偏好（localStorage 持久化），项目、对话、知识、模型运行、推理、工具调用、上下文快照与模型中心统一读取该偏好。
 - 图表：总览（`/`）使用 `MemoryActivityChart` 展示真实知识/对话记录时间戳聚合的 7/14/30 天新增趋势；分析页（`/insights`）的 Token 使用、调用趋势、模型分布继续使用 ECharts，数据来自聚合 API。
 
 ## 9. 存储布局
@@ -364,7 +366,7 @@ service-token     (未显式传入 token 时自动生成)
 ## 10. 可测试性与 QA
 
 - Go 单元测试覆盖导入规范化（Chat/Responses/Anthropic/Custom Raw），集成测试通过真实 HTTP 服务器验证导入、搜索、上下文、API Key 授权、推理移除、MCP 工具列表与 `save_conversation` 创建/追加、追加批次撤回/单条删除/修改、FTS 更新、Provider 消息保护、模型代理的 Chat/Responses 非流式与 SSE 转发、逐请求上下文裁剪与思考强度映射、供应商/模型路由、usage/推理/stream_events 记录、调用方 API Key 元数据、每 Key 用量仪表盘、模型在线连接测试、消息/事件分页、模型代理记录保留（按字节与条数清理最旧记录内容、清理 raw 文件、旧记录大小回填、保留 API Key 调用次数与 Token 统计、全局 Dashboard Token 累计、保留策略接口与维护清理接口）、模型代理请求的附件不落盘且上游请求仍收到完整 data URL、旧版本代理附件清理、备份文件校验与删除、缓存/孤立文件清理与数据清除、局域网服务令牌/API Key/CORS 行为、目录列表、observer 每轮前后快照/文件 diff/显式动作/第三人称记录/忽略规则、MCP 使用要求、数据版本变更、撤销/永久删除已撤销 Key 与 OpenAPI。
-- 浏览器 QA 使用真实 Core Service、SQLite 数据库与真实浏览器（Playwright Core + 本机 Edge/Chrome）。`desktop/scripts/qa-e2e.mjs` 自包含地测试主题、快捷键、总览无数据变更时不重复刷新、记忆收件箱筛选/搜索/对话消息预览/出处/知识编辑深链与「分析」入口、项目/知识/对话导入、知识详情与编辑模态互斥显示、推理深链、全局搜索、上下文快照、API Key 创建/撤销/删除、图标文字对齐、导出另存为、数据版本自动刷新、自绘下拉框/日期时间选择器、卡片圆角、无原生 select/date 控件与 14 个主要路由，并在结束时通过 API 清理临时数据。
+- 浏览器 QA 使用真实 Core Service、SQLite 数据库与真实浏览器（Playwright Core + 本机 Edge/Chrome）。`desktop/scripts/qa-e2e.mjs` 自包含地测试主题、快捷键、总览无数据变更时不重复刷新、知识编辑深链与「分析」入口、项目/知识/对话导入、知识详情与编辑模态互斥显示、推理深链、全局搜索、上下文快照、API Key 创建/撤销/删除、图标文字对齐、导出另存为、数据版本自动刷新、自绘下拉框/日期时间选择器、卡片圆角、无原生 select/date 控件与主要路由，并在结束时通过 API 清理临时数据。
 - Tauri 产物通过 `pnpm tauri build` 构建为 MSI；桌面 WebView 可以在 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` 下由 `qa-tauri.mjs` 检查。
 - 前端 `pnpm typecheck` 为 `vue-tsc --noEmit`，构建使用 Vite/Rolldown。
 - QA 数据目录 `.tmp/` 不在交付物中，也不作为应用内置示例数据。

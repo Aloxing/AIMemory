@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -28,7 +29,7 @@ export async function initRuntime(): Promise<RuntimeInfo> {
   if (isTauriRuntime()) {
     const info = await invoke<RuntimeInfo>('service_info')
     if (!info?.base_url || !info?.token) {
-      throw new Error('桌面服务未返回有效的本地 API 信息')
+      throw new Error(t('桌面服务未返回有效的本地 API 信息'))
     }
     runtime = { ...info, base_url: info.base_url.replace(/\/$/, '') }
     return runtime
@@ -36,7 +37,7 @@ export async function initRuntime(): Promise<RuntimeInfo> {
   const base = (import.meta.env.VITE_DEV_API_BASE || 'http://127.0.0.1:8787').replace(/\/$/, '')
   const token = import.meta.env.VITE_DEV_TOKEN || ''
   if (!token) {
-    throw new Error('浏览器开发模式缺少 VITE_DEV_TOKEN。请参考 .env.example 配置后重新启动 Vite。')
+    throw new Error(t('浏览器开发模式缺少 VITE_DEV_TOKEN。请参考 .env.example 配置后重新启动 Vite。'))
   }
   runtime = { base_url: base, token }
   return runtime
@@ -48,7 +49,7 @@ export function runtimeInfo(): RuntimeInfo {
 }
 
 export async function setCorePort(port: number): Promise<CorePortUpdate> {
-  if (!isTauriRuntime()) throw new Error('固定端口仅在桌面应用中可配置')
+  if (!isTauriRuntime()) throw new Error(t('固定端口仅在桌面应用中可配置'))
   const result = await invoke<CorePortUpdate>('set_core_port', { port })
   if (runtime) runtime.preferred_port = result.preferred_port
   return result
@@ -67,25 +68,52 @@ export interface RestoreOutcome {
   message: string
 }
 
+export interface DataMigrationOutcome {
+  migrated: boolean
+  restarted: boolean
+  service?: RuntimeInfo
+  message: string
+  new_dir: string
+  old_dir: string
+  copied_files: number
+  copied_bytes: number
+  old_removed: boolean
+  warnings: string[]
+}
+
 export async function restartCore(): Promise<RuntimeInfo> {
-  if (!isTauriRuntime()) throw new Error('重启 Core 仅在桌面应用中可用')
+  if (!isTauriRuntime()) throw new Error(t('重启 Core 仅在桌面应用中可用'))
   const info = await invoke<RuntimeInfo>('restart_core')
   runtime = { ...info, base_url: info.base_url.replace(/\/$/, '') }
   return runtime
 }
 
 export async function saveBackupAs(name: string): Promise<string | null> {
-  if (!isTauriRuntime()) throw new Error('另存为仅在桌面应用中可用')
+  if (!isTauriRuntime()) throw new Error(t('另存为仅在桌面应用中可用'))
   return await invoke<string | null>('save_backup_as', { name })
 }
 
 export async function pickBackupFile(): Promise<string | null> {
-  if (!isTauriRuntime()) throw new Error('选择数据库备份仅在桌面应用中可用')
+  if (!isTauriRuntime()) throw new Error(t('选择数据库备份仅在桌面应用中可用'))
   return await invoke<string | null>('pick_backup_file')
 }
 
+export async function pickDataDirectory(): Promise<string | null> {
+  if (!isTauriRuntime()) throw new Error(t('数据目录迁移仅在桌面应用中可用'))
+  return await invoke<string | null>('pick_data_directory')
+}
+
+export async function migrateDataDirectory(target: string): Promise<DataMigrationOutcome> {
+  if (!isTauriRuntime()) throw new Error(t('数据目录迁移仅在桌面应用中可用'))
+  const outcome = await invoke<DataMigrationOutcome>('migrate_data_directory', { target })
+  if (outcome.service) {
+    runtime = { ...outcome.service, base_url: outcome.service.base_url.replace(/\/$/, '') }
+  }
+  return outcome
+}
+
 export async function restoreBackup(source: string, safety: string): Promise<RestoreOutcome> {
-  if (!isTauriRuntime()) throw new Error('恢复数据库仅在桌面应用中可用')
+  if (!isTauriRuntime()) throw new Error(t('恢复数据库仅在桌面应用中可用'))
   return await invoke<RestoreOutcome>('restore_backup', { source, safety })
 }
 
@@ -150,13 +178,13 @@ export function apiErrorMessage(err: unknown): string {
     const payload = ax.response?.data
     if (payload?.error?.message) return payload.error.message
     if (typeof payload === 'string' && payload) return payload.slice(0, 300)
-    if (ax.code === 'ECONNABORTED') return '请求超时，Core Service 可能正忙或未响应。'
-    if (!ax.response) return '无法连接本地 Core Service，请确认服务已启动。'
-    return `请求失败（HTTP ${ax.response.status}）`
+    if (ax.code === 'ECONNABORTED') return t('请求超时，Core Service 可能正忙或未响应。')
+    if (!ax.response) return t('无法连接本地 Core Service，请确认服务已启动。')
+    return t('请求失败（HTTP {0}）', ax.response.status)
   }
   if (err instanceof Error) return err.message
   if (typeof err === 'string' && err.trim()) return err
-  return '发生未知错误'
+  return t('发生未知错误')
 }
 
 export async function fetchAttachmentBlob(attachmentId: string): Promise<Blob> {
@@ -200,10 +228,10 @@ function getSaveFilePicker(): SaveFilePicker | null {
 function saveFileTypes(name: string): SaveFilePickerOptions['types'] {
   const lower = name.toLowerCase()
   if (lower.endsWith('.json')) {
-    return [{ description: 'JSON 文件', accept: { 'application/json': ['.json'] } }]
+    return [{ description: t('JSON 文件'), accept: { 'application/json': ['.json'] } }]
   }
   if (lower.endsWith('.md')) {
-    return [{ description: 'Markdown 文件', accept: { 'text/markdown': ['.md'] } }]
+    return [{ description: t('Markdown 文件'), accept: { 'text/markdown': ['.md'] } }]
   }
   return undefined
 }

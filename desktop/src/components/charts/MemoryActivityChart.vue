@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import BaseChart from './BaseChart.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -27,7 +29,7 @@ const option = computed(() => {
       itemHeight: 10,
       icon: 'roundRect',
       textStyle: { color: p.text3, fontSize: 11 },
-      data: ['新增知识', '新增对话'],
+      data: [t('新增知识'), t('新增对话')],
     },
     tooltip: {
       trigger: 'axis',
@@ -53,7 +55,7 @@ const option = computed(() => {
     },
     series: [
       {
-        name: '新增知识',
+        name: t('新增知识'),
         type: 'line',
         smooth: 0.35,
         symbol: 'none',
@@ -76,7 +78,7 @@ const option = computed(() => {
         data: props.points.map((point) => point.knowledge),
       },
       {
-        name: '新增对话',
+        name: t('新增对话'),
         type: 'line',
         smooth: 0.35,
         symbol: 'none',
@@ -95,13 +97,13 @@ const option = computed(() => {
     v-if="hasData"
     :option="option"
     height="286px"
-    :aria-label="`近 ${days} 天知识与对话新增趋势`"
+    :aria-label="t('近 {0} 天知识与对话新增趋势', days)"
   />
   <EmptyState
     v-else
     icon="bar-chart"
-    title="还没有新增记录"
-    description="导入对话或新建知识后，这里会展示真实的新增趋势。"
+    :title='t("还没有新增记录")'
+    :description='t("导入对话或新建知识后，这里会展示真实的新增趋势。")'
     compact
   />
 </template>

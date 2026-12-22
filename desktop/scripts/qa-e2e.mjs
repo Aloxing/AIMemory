@@ -363,47 +363,6 @@ async function reasoningDeepLink(page) {
   await page.screenshot({ path: path.join(OUT_DIR, '03-reasoning.png') })
 }
 
-async function memoryInboxFlow(page) {
-  step('记忆收件箱：筛选、阅读、出处与来源')
-  await page.goto(`${FRONTEND}/#/inbox`, { waitUntil: 'networkidle' })
-  await page.locator('.memory-row').first().waitFor({ state: 'visible', timeout: 10000 })
-
-  if (!(await page.locator('.memory-provenance').count())) {
-    await page.keyboard.press('Control+J')
-    await page.locator('.memory-provenance').waitFor({ state: 'visible', timeout: 5000 })
-  }
-
-  await page.locator('.inbox-chip').filter({ hasText: '对话' }).click()
-  const conversationRow = page.locator('.memory-row').filter({ hasText: names.conversation }).first()
-  await conversationRow.waitFor({ state: 'visible', timeout: 10000 })
-  await conversationRow.click()
-  await page.locator('.reader-title').filter({ hasText: names.conversation }).waitFor({ state: 'visible', timeout: 10000 })
-  await page.locator('.thread-message').first().waitFor({ state: 'visible', timeout: 10000 })
-
-  await page.locator('.inbox-chip').filter({ hasText: '知识' }).click()
-  const knowledgeRow = page.locator('.memory-row').filter({ hasText: names.knowledge }).first()
-  await knowledgeRow.waitFor({ state: 'visible', timeout: 10000 })
-  await knowledgeRow.click()
-  await page.locator('.reader-title').filter({ hasText: names.knowledge }).waitFor({ state: 'visible', timeout: 10000 })
-  await page.screenshot({ path: path.join(OUT_DIR, '02b-memory-inbox.png') })
-
-  await page.locator('.memory-provenance').getByRole('button', { name: '编辑', exact: true }).click()
-  const editor = page.locator('.dialog-panel[aria-label="编辑知识"]')
-  await editor.waitFor({ state: 'visible', timeout: 5000 })
-  await page.keyboard.press('Escape')
-  await page.locator(`.dialog-panel[aria-label="${names.knowledge}"]`).waitFor({ state: 'visible', timeout: 10000 })
-  await page.goto(`${FRONTEND}/#/inbox`, { waitUntil: 'networkidle' })
-  await page.locator('.memory-row').first().waitFor({ state: 'visible', timeout: 10000 })
-
-  await page.locator('.inbox-search input').fill(names.knowledge)
-  await page.locator('.memory-row').filter({ hasText: names.knowledge }).waitFor({ state: 'visible', timeout: 10000 })
-  await page.locator('.inbox-search__clear').click()
-  await page.locator('.inbox-chip').filter({ hasText: '全部' }).click()
-
-  await page.locator('.inbox-data-link').click()
-  await page.getByRole('heading', { name: '分析', exact: true }).waitFor({ state: 'visible', timeout: 10000 })
-}
-
 async function globalSearch(page) {
   step('全局搜索')
   await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur())
@@ -628,7 +587,7 @@ async function themeAndShortcuts(page) {
 
 async function routeSweep(page) {
   step('主要路由巡检')
-  const routes = ['/', '/inbox', '/insights', '/projects', '/models', '/protocols', '/conversations', '/runs', '/reasoning', '/tools', '/knowledge', '/context', '/api', '/settings']
+  const routes = ['/', '/insights', '/projects', '/models', '/protocols', '/conversations', '/runs', '/reasoning', '/tools', '/knowledge', '/context', '/api', '/settings']
   for (const route of routes) {
     await page.goto(`${FRONTEND}/#${route}`, { waitUntil: 'domcontentloaded' })
     await page.waitForLoadState('networkidle')
@@ -686,7 +645,6 @@ async function main() {
     await createKnowledge(page)
     await knowledgeDetailEditFlow(page)
     await importConversation(page)
-    await memoryInboxFlow(page)
     await reasoningDeepLink(page)
     await globalSearch(page)
     await contextFlow(page)

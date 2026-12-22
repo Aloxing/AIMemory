@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import MessageItem from './MessageItem.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -17,7 +19,7 @@ const props = withDefaults(
     hasOlder?: boolean
     loadingOlder?: boolean
   }>(),
-  { calls: () => ({}), selectedId: '', targetId: '', emptyTitle: '暂无消息', emptyDescription: '导入 Provider 的原始请求/响应后，Canonical 消息会显示在这里。', canDeleteMessages: false, hasOlder: false, loadingOlder: false },
+  { calls: () => ({}), selectedId: '', targetId: '', emptyTitle: t('暂无消息'), emptyDescription: t('导入 Provider 的原始请求/响应后，Canonical 消息会显示在这里。'), canDeleteMessages: false, hasOlder: false, loadingOlder: false },
 )
 const emit = defineEmits<{ (e: 'select', message: Message): void; (e: 'delete', message: Message): void; (e: 'load-older'): void }>()
 
@@ -217,7 +219,7 @@ function onDelete(message: Message) {
 <template>
   <div ref="containerRef" class="timeline scroll-y" @scroll.passive="onScroll">
     <div v-if="hasOlder" class="timeline__older">
-      <BaseButton size="sm" icon="chevron-up" :loading="loadingOlder" @click="emit('load-older')">加载更早消息</BaseButton>
+      <BaseButton size="sm" icon="chevron-up" :loading="loadingOlder" @click="emit('load-older')">{{ t("加载更早消息") }}</BaseButton>
     </div>
     <template v-if="messages.length">
       <div v-if="virtual" class="timeline__virtual" :style="{ height: `${totalHeight}px` }">

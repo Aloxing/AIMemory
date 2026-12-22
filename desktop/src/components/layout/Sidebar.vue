@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -18,36 +20,36 @@ interface NavGroup {
 
 const groups: NavGroup[] = [
   {
-    title: '工作区',
+    title: t('工作区'),
     items: [
-      { label: '总览', path: '/', icon: 'dashboard', exact: true },
-      { label: '分析', path: '/insights', icon: 'bar-chart' },
-      { label: '项目', path: '/projects', icon: 'folder' },
-      { label: '对话', path: '/conversations', icon: 'message' },
-      { label: '知识', path: '/knowledge', icon: 'book' },
-      { label: '上下文', path: '/context', icon: 'layers' },
+      { label: t('总览'), path: '/', icon: 'dashboard', exact: true },
+      { label: t('分析'), path: '/insights', icon: 'bar-chart' },
+      { label: t('项目'), path: '/projects', icon: 'folder' },
+      { label: t('对话'), path: '/conversations', icon: 'message' },
+      { label: t('知识'), path: '/knowledge', icon: 'book' },
+      { label: t('上下文'), path: '/context', icon: 'layers' },
     ],
   },
   {
-    title: '模型与协议',
+    title: t('模型与协议'),
     items: [
-      { label: '模型中心', path: '/models', icon: 'cpu' },
-      { label: '协议浏览器', path: '/protocols', icon: 'braces' },
-      { label: '模型运行', path: '/runs', icon: 'play2' },
-      { label: '推理', path: '/reasoning', icon: 'brain' },
-      { label: '工具调用', path: '/tools', icon: 'wrench' },
+      { label: t('模型中心'), path: '/models', icon: 'cpu' },
+      { label: t('协议浏览器'), path: '/protocols', icon: 'braces' },
+      { label: t('模型运行'), path: '/runs', icon: 'play2' },
+      { label: t('推理'), path: '/reasoning', icon: 'brain' },
+      { label: t('工具调用'), path: '/tools', icon: 'wrench' },
     ],
   },
   {
-    title: '平台',
-    items: [{ label: 'API 与 MCP', path: '/api', icon: 'key' }],
+    title: t('平台'),
+    items: [{ label: t('API 与 MCP'), path: '/api', icon: 'key' }],
   },
 ]
 
 const quickActions = [
-  { label: '新建知识', path: '/knowledge?new=1', icon: 'book' },
-  { label: '新建项目', path: '/projects?new=1', icon: 'folder' },
-  { label: '导入对话', path: '/conversations?import=1', icon: 'upload' },
+  { label: t('新建知识'), path: '/knowledge?new=1', icon: 'book' },
+  { label: t('新建项目'), path: '/projects?new=1', icon: 'folder' },
+  { label: t('导入对话'), path: '/conversations?import=1', icon: 'upload' },
 ]
 
 const app = useAppStore()
@@ -89,32 +91,22 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
       <div class="brand__mark">
         <img src="/favicon.png" alt="" aria-hidden="true" />
       </div>
-      <span v-if="!collapsed" class="brand__name">AIMemory</span>
+      <span v-if="!collapsed" class="brand__name">{{ t("AIMemory") }}</span>
     </div>
 
     <div class="quick-row" ref="quickRef">
       <button
         type="button"
         class="quick-create"
-        :title="collapsed ? '快速创建' : undefined"
-        aria-label="快速创建"
+        :title="collapsed ? t('快速创建') : undefined"
+        :aria-label='t("快速创建")'
         :aria-expanded="quickOpen"
         aria-haspopup="menu"
         @click.stop="toggleQuick"
       >
         <span class="quick-create__plus"><Icon name="plus" :size="14" /></span>
-        <span v-if="!collapsed" class="quick-create__label">快速创建</span>
+        <span v-if="!collapsed" class="quick-create__label">{{ t("快速创建") }}</span>
       </button>
-      <button
-        type="button"
-        class="quick-inbox"
-        title="收件箱"
-        aria-label="收件箱"
-        @click="navigate('/inbox')"
-      >
-        <Icon name="inbox" :size="16" />
-      </button>
-
       <div v-if="quickOpen" class="quick-menu" role="menu" @click.stop>
         <button
           v-for="action in quickActions"
@@ -130,7 +122,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
       </div>
     </div>
 
-    <nav class="sidebar__nav scroll-y" aria-label="主导航">
+    <nav class="sidebar__nav scroll-y" :aria-label='t("主导航")'>
       <section v-for="group in groups" :key="group.title" class="nav-group">
         <div v-if="!collapsed" class="nav-group__title">{{ group.title }}</div>
         <div v-else class="nav-group__rule" />
@@ -156,47 +148,47 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
         type="button"
         class="sidebar-link"
         :class="{ 'is-active': route.path.startsWith('/settings') }"
-        :title="collapsed ? '设置' : undefined"
-        aria-label="设置"
+        :title="collapsed ? t('设置') : undefined"
+        :aria-label='t("设置")'
         @click="navigate('/settings')"
       >
         <Icon name="settings" :size="16" />
-        <span v-if="!collapsed">设置</span>
+        <span v-if="!collapsed">{{ t("设置") }}</span>
       </button>
       <button
         type="button"
         class="sidebar-link"
-        :title="collapsed ? '帮助' : undefined"
-        aria-label="帮助"
+        :title="collapsed ? t('帮助') : undefined"
+        :aria-label='t("帮助")'
         @click="navigate('/settings?section=about')"
       >
         <Icon name="info" :size="16" />
-        <span v-if="!collapsed">帮助</span>
+        <span v-if="!collapsed">{{ t("帮助") }}</span>
       </button>
       <button
         type="button"
         class="sidebar-link"
-        :title="collapsed ? '全局搜索 (Ctrl K)' : undefined"
-        aria-label="全局搜索"
+        :title="collapsed ? t('全局搜索 (Ctrl K)') : undefined"
+        :aria-label='t("全局搜索")'
         @click="app.globalSearchOpen = true"
       >
         <Icon name="search" :size="16" />
-        <span v-if="!collapsed">搜索</span>
+        <span v-if="!collapsed">{{ t("搜索") }}</span>
       </button>
 
       <button
         type="button"
         class="profile"
-        title="本机工作区设置"
-        aria-label="本机工作区设置"
+        :title='t("本机工作区设置")'
+        :aria-label='t("本机工作区设置")'
         @click="navigate('/settings')"
       >
         <span class="profile__avatar">
           <img src="/favicon.png" alt="" aria-hidden="true" />
         </span>
         <span v-if="!collapsed" class="profile__text">
-          <span class="profile__name">本机工作区</span>
-          <span class="profile__sub">Local-first memory</span>
+          <span class="profile__name">{{ t("本机工作区") }}</span>
+          <span class="profile__sub">{{ t("Local-first memory") }}</span>
         </span>
         <Icon v-if="!collapsed" name="chevrons-up-down" :size="13" class="profile__chevrons" />
       </button>
@@ -292,25 +284,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.quick-inbox {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface-2);
-  color: var(--text-2);
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
-}
-
-.quick-inbox:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
-  color: var(--text-1);
 }
 
 .quick-menu {
@@ -452,8 +425,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   padding: 2px 0 10px;
 }
 
-.sidebar--collapsed .quick-create,
-.sidebar--collapsed .quick-inbox {
+.sidebar--collapsed .quick-create {
   width: 38px;
   height: 38px;
   flex: 0 0 auto;

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import BaseChart from './BaseChart.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -23,7 +25,7 @@ const option = computed(() => {
       itemHeight: 8,
       icon: 'roundRect',
       textStyle: { color: p.text3, fontSize: 11 },
-      data: ['完成', '失败', '处理中'],
+      data: [t('完成'), t('失败'), t('处理中')],
     },
     tooltip: {
       trigger: 'axis',
@@ -49,7 +51,7 @@ const option = computed(() => {
     },
     series: [
       {
-        name: '完成',
+        name: t('完成'),
         type: 'bar',
         stack: 'calls',
         barMaxWidth: 22,
@@ -57,7 +59,7 @@ const option = computed(() => {
         data: props.series.map((point) => point.completed),
       },
       {
-        name: '失败',
+        name: t('失败'),
         type: 'bar',
         stack: 'calls',
         barMaxWidth: 22,
@@ -65,7 +67,7 @@ const option = computed(() => {
         data: props.series.map((point) => point.failed),
       },
       {
-        name: '处理中',
+        name: t('处理中'),
         type: 'bar',
         stack: 'calls',
         barMaxWidth: 22,
@@ -78,6 +80,6 @@ const option = computed(() => {
 </script>
 
 <template>
-  <BaseChart v-if="hasData" :option="option" height="230px" aria-label="API Key 调用次数趋势" />
-  <EmptyState v-else icon="bar-chart" title="暂无调用记录" description="当前时间区间内没有模型调用。" compact />
+  <BaseChart v-if="hasData" :option="option" height="230px" :aria-label='t("API Key 调用次数趋势")' />
+  <EmptyState v-else icon="bar-chart" :title='t("暂无调用记录")' :description='t("当前时间区间内没有模型调用。")' compact />
 </template>

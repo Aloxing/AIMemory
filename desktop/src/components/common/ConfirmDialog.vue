@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 
@@ -13,7 +15,7 @@ withDefaults(
     danger?: boolean
     loading?: boolean
   }>(),
-  { confirmLabel: '确认', cancelLabel: '取消', danger: false, loading: false },
+  { confirmLabel: t('确认'), cancelLabel: t('取消'), danger: false, loading: false },
 )
 const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'confirm'): void }>()
 </script>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -57,9 +59,9 @@ async function saveAttachment() {
   if (!blob.value) return
   try {
     const name = await saveBlobFile(blob.value, meta.value?.filename || 'attachment')
-    if (name) toast.success('附件已保存', name)
+    if (name) toast.success(t('附件已保存'), name)
   } catch (err) {
-    toast.error('保存附件失败', apiErrorMessage(err))
+    toast.error(t('保存附件失败'), apiErrorMessage(err))
   }
 }
 </script>
@@ -67,39 +69,38 @@ async function saveAttachment() {
 <template>
   <div class="attachment">
     <div v-if="loading" class="attachment__placeholder">
-      <span class="spinner" /> 加载附件…
-    </div>
+      <span class="spinner" /> {{ t("加载附件…") }} </div>
     <div v-else-if="error" class="attachment__placeholder attachment__placeholder--error">
       <Icon name="alert" :size="14" /> {{ error }}
-      <BaseButton size="sm" variant="ghost" icon="refresh" @click="load">重试</BaseButton>
+      <BaseButton size="sm" variant="ghost" icon="refresh" @click="load">{{ t("重试") }}</BaseButton>
     </div>
     <template v-else>
-      <button v-if="isImage()" type="button" class="attachment__image" title="点击放大预览" @click="lightbox = true">
-        <img :src="url" :alt="meta?.filename || 'attachment image'" />
+      <button v-if="isImage()" type="button" class="attachment__image" :title='t("点击放大预览")' @click="lightbox = true">
+        <img :src="url" :alt="meta?.filename || t('attachment image')" />
       </button>
       <audio v-else-if="(meta?.mime_type || fallbackMime || '').startsWith('audio/')" :src="url" controls class="attachment__audio" />
       <video v-else-if="(meta?.mime_type || fallbackMime || '').startsWith('video/')" :src="url" controls class="attachment__video" />
       <div v-else class="attachment__file">
         <span class="attachment__file-icon"><Icon name="file" :size="18" /></span>
         <div class="grow min0">
-          <div class="attachment__file-name truncate">{{ meta?.filename || '附件文件' }}</div>
+          <div class="attachment__file-name truncate">{{ meta?.filename || t('附件文件') }}</div>
           <div class="attachment__meta">{{ meta?.mime_type || fallbackMime || 'application/octet-stream' }} · {{ formatBytes(meta?.size_bytes) }}</div>
         </div>
-        <button v-if="url" type="button" class="attachment__download" title="另存为" @click="saveAttachment">
+        <button v-if="url" type="button" class="attachment__download" :title='t("另存为")' @click="saveAttachment">
           <Icon name="download" :size="14" />
         </button>
       </div>
       <div class="attachment__footer">
         <span class="mono">{{ meta?.id || attachmentId }}</span>
-        <CopyButton :text="attachmentId" tooltip="复制附件 ID" />
+        <CopyButton :text="attachmentId" :tooltip='t("复制附件 ID")' />
         <span v-if="meta" class="dim">{{ formatBytes(meta.size_bytes) }}</span>
       </div>
       <Teleport to="body">
         <div v-if="lightbox" class="attachment-lightbox" @click="lightbox = false">
-          <button type="button" class="attachment-lightbox__close" aria-label="关闭预览" @click.stop="lightbox = false">
+          <button type="button" class="attachment-lightbox__close" :aria-label='t("关闭预览")' @click.stop="lightbox = false">
             <Icon name="x" :size="18" />
           </button>
-          <img :src="url" :alt="meta?.filename || 'attachment image'" @click.stop />
+          <img :src="url" :alt="meta?.filename || t('attachment image')" @click.stop />
           <div class="attachment-lightbox__caption">{{ meta?.filename }} · {{ formatBytes(meta?.size_bytes) }}</div>
         </div>
       </Teleport>

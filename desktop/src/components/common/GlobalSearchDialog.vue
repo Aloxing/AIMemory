@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -64,8 +66,8 @@ const flat = computed<FlatResult[]>(() => {
       kind: 'project',
       key: `p-${item.id}`,
       title: item.name,
-      subtitle: item.description || '暂无描述',
-      meta: `项目 · ${item.status}`,
+      subtitle: item.description || t('暂无描述'),
+      meta: t('项目 · {0}', item.status),
       icon: 'folder',
       go: () => router.push(`/projects/${item.id}`),
     })
@@ -76,10 +78,10 @@ const flat = computed<FlatResult[]>(() => {
 const grouped = computed<Array<{ key: string; label: string; items: any[] }>>(() => {
   const r = result.value
   return [
-    { key: 'conversations', label: '消息', items: (r?.conversations ?? []).map((m, i) => ({ ...m, flatIndex: i })) as any[] },
+    { key: 'conversations', label: t('消息'), items: (r?.conversations ?? []).map((m, i) => ({ ...m, flatIndex: i })) as any[] },
     {
       key: 'knowledge',
-      label: '知识',
+      label: t('知识'),
       items: (r?.knowledge ?? []).map((k, i) => ({
         ...k,
         flatIndex: (r?.conversations?.length ?? 0) + i,
@@ -87,7 +89,7 @@ const grouped = computed<Array<{ key: string; label: string; items: any[] }>>(()
     },
     {
       key: 'projects',
-      label: '项目',
+      label: t('项目'),
       items: (r?.projects ?? []).map((p, i) => ({
         ...p,
         flatIndex: (r?.conversations?.length ?? 0) + (r?.knowledge?.length ?? 0) + i,
@@ -180,7 +182,7 @@ function groupedKey(kind: string, item: any): string {
             ref="inputEl"
             v-model="query"
             class="search-hero__input"
-            placeholder="搜索项目、对话、知识与消息…"
+            :placeholder='t("搜索项目、对话、知识与消息…")'
             autocomplete="off"
             spellcheck="false"
             @keydown.down.prevent="move(1)"
@@ -188,29 +190,29 @@ function groupedKey(kind: string, item: any): string {
             @keydown.enter.prevent="onEnter"
           />
           <span v-if="loading" class="spinner" />
-          <button v-else-if="query" type="button" class="search-clear" aria-label="清空" @click="query = ''">
+          <button v-else-if="query" type="button" class="search-clear" :aria-label='t("清空")' @click="query = ''">
             <Icon name="x" :size="14" />
           </button>
         </div>
         <div class="search-body scroll-y">
           <div v-if="!query.trim()" class="search-idle">
-            <div class="search-idle__hint"><Icon name="info" :size="14" /> 输入关键词后，将在当前 SQLite 数据库中检索</div>
+            <div class="search-idle__hint"><Icon name="info" :size="14" /> {{ t("输入关键词后，将在当前 SQLite 数据库中检索") }}</div>
             <div class="search-idle__chips">
-              <span class="chip">对话消息全文 (FTS5 trigram)</span>
-              <span class="chip">知识标题与内容</span>
-              <span class="chip">项目名称与描述</span>
+              <span class="chip">{{ t("对话消息全文 (FTS5 trigram)") }}</span>
+              <span class="chip">{{ t("知识标题与内容") }}</span>
+              <span class="chip">{{ t("项目名称与描述") }}</span>
             </div>
             <div class="search-keys">
-              <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
-              <span><kbd>Enter</kbd> 打开</span>
-              <span><kbd>Esc</kbd> 关闭</span>
+              <span><kbd>↑</kbd><kbd>↓</kbd> {{ t("选择") }}</span>
+              <span><kbd>{{ t("Enter") }}</kbd> {{ t("打开") }}</span>
+              <span><kbd>{{ t("Esc") }}</kbd> {{ t("关闭") }}</span>
             </div>
           </div>
           <div v-else-if="error" class="error-banner">
             <span>{{ error }}</span>
           </div>
           <div v-else-if="!loading && result && !flat.length">
-            <EmptyState icon="search" title="没有匹配结果" description="尝试更换关键词，或检查对应项目是否已导入/创建。" compact />
+            <EmptyState icon="search" :title='t("没有匹配结果")' :description='t("尝试更换关键词，或检查对应项目是否已导入/创建。")' compact />
           </div>
           <template v-else-if="result">
             <section v-for="group in grouped" :key="group.key" class="result-group">
@@ -267,14 +269,14 @@ function groupedKey(kind: string, item: any): string {
                   <span class="result-item__icon"><Icon name="folder" :size="14" /></span>
                   <span class="result-item__main">
                     <span class="result-item__title">{{ item.name }}</span>
-                    <span class="result-item__snippet">{{ item.description || '暂无描述' }}</span>
+                    <span class="result-item__snippet">{{ item.description || t('暂无描述') }}</span>
                   </span>
                   <span class="result-item__meta">{{ item.status }}</span>
                 </button>
               </template>
             </section>
           </template>
-          <div v-else-if="loading" class="loading-line"><span class="spinner" /> 正在检索本地索引…</div>
+          <div v-else-if="loading" class="loading-line"><span class="spinner" /> {{ t("正在检索本地索引…") }}</div>
         </div>
       </div>
     </template>

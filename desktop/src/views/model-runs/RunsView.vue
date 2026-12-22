@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -37,10 +39,10 @@ let searchTimer: number | undefined
 const { timeOrder } = useTimeOrderPreference()
 
 const statusOptions = [
-  { value: '', label: '全部状态' },
+  { value: '', label: t('全部状态') },
   ...Object.entries(RUN_STATUS_LABELS).map(([value, label]) => ({ value, label })),
 ]
-const projectOptions = computed(() => [{ value: '', label: '全部项目' }, ...projects.value.map((p) => ({ value: p.id, label: p.name }))])
+const projectOptions = computed(() => [{ value: '', label: t('全部项目') }, ...projects.value.map((p) => ({ value: p.id, label: p.name }))])
 
 const orderedRuns = useTimeOrder(runs, (run) => run.created_at)
 
@@ -119,7 +121,7 @@ function protocolLabel(protocol: string | null): string {
 
 function reasoningLabel(run: ModelRun): string {
   const cfg = run.reasoning_configuration
-  if (!cfg || !cfg.configured) return '未显式配置'
+  if (!cfg || !cfg.configured) return t('未显式配置')
   return `${REASONING_MODE_LABELS[cfg.mode] || cfg.mode || '—'} · ${REASONING_EFFORT_LABELS[cfg.effort] || cfg.effort || '—'}`
 }
 
@@ -144,36 +146,36 @@ useLiveRefresh(
 <template>
   <div class="page page--fit">
     <PageHeader
-      title="模型运行"
-      subtitle="Conversation 与 Model Run 分离。每次模型调用都保存原始请求、原始响应、标准化结果、流式事件、Token Usage、推理配置与工具调用。"
+      :title='t("模型运行")'
+      :subtitle='t("Conversation 与 Model Run 分离。每次模型调用都保存原始请求、原始响应、标准化结果、流式事件、Token Usage、推理配置与工具调用。")'
     >
       <template #actions>
-        <BaseButton icon="refresh" :loading="loading" @click="refresh">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="loading" @click="refresh">{{ t("刷新") }}</BaseButton>
         <TimeOrderToggle />
-        <BaseButton icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">导入运行记录</BaseButton>
+        <BaseButton icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">{{ t("导入运行记录") }}</BaseButton>
       </template>
     </PageHeader>
 
     <div class="run-summary">
       <div class="summary-cell">
         <span class="summary-cell__value">{{ total }}</span>
-        <span class="summary-cell__label">数据库中的运行总数</span>
+        <span class="summary-cell__label">{{ t("数据库中的运行总数") }}</span>
       </div>
       <div class="summary-cell">
         <span class="summary-cell__value success-text">{{ summary.completed }}</span>
-        <span class="summary-cell__label">当前页 · 完成</span>
+        <span class="summary-cell__label">{{ t("当前页 · 完成") }}</span>
       </div>
       <div class="summary-cell">
         <span class="summary-cell__value danger-text">{{ summary.failed }}</span>
-        <span class="summary-cell__label">当前页 · 失败</span>
+        <span class="summary-cell__label">{{ t("当前页 · 失败") }}</span>
       </div>
       <div class="summary-cell">
         <span class="summary-cell__value">{{ summary.pending }}</span>
-        <span class="summary-cell__label">当前页 · 待处理/运行中</span>
+        <span class="summary-cell__label">{{ t("当前页 · 待处理/运行中") }}</span>
       </div>
       <div class="summary-cell">
         <span class="summary-cell__value">{{ formatNumber(summary.tokens) }}</span>
-        <span class="summary-cell__label">当前页 token 合计（有返回的）</span>
+        <span class="summary-cell__label">{{ t("当前页 token 合计（有返回的）") }}</span>
       </div>
     </div>
 
@@ -181,7 +183,7 @@ useLiveRefresh(
 
     <div class="filter-bar">
       <div style="width: min(280px, 100%)">
-        <BaseInput v-model="search" icon="search" placeholder="搜索运行、模型、协议或完成原因…" />
+        <BaseInput v-model="search" icon="search" :placeholder='t("搜索运行、模型、协议或完成原因…")' />
       </div>
       <BaseSelect v-model="statusFilter" :options="statusOptions" style="width: 150px" />
       <BaseSelect v-model="projectFilter" :options="projectOptions" style="width: 190px" />
@@ -189,20 +191,20 @@ useLiveRefresh(
     </div>
 
     <div v-if="loading && !runs.length" class="panel" style="padding: 26px">
-      <div class="loading-line"><span class="spinner" /> 正在加载运行记录…</div>
+      <div class="loading-line"><span class="spinner" /> {{ t("正在加载运行记录…") }}</div>
     </div>
 
     <EmptyState
       v-else-if="!runs.length && !search && !statusFilter && !projectFilter"
       icon="play2"
-      title="尚无 Model Run 记录"
-      description="导入 Provider 请求/响应并保存时，会生成一次 Model Run，保存原始与标准化 payload、usage、推理配置等。"
+      :title='t("尚无 Model Run 记录")'
+      :description='t("导入 Provider 请求/响应并保存时，会生成一次 Model Run，保存原始与标准化 payload、usage、推理配置等。")'
     >
-      <BaseButton variant="primary" icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">导入第一条记录</BaseButton>
+      <BaseButton variant="primary" icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">{{ t("导入第一条记录") }}</BaseButton>
     </EmptyState>
 
-    <EmptyState v-else-if="!runs.length" icon="search" title="没有匹配的运行记录" description="调整搜索或筛选条件。">
-      <BaseButton icon="x" @click="search = ''; statusFilter = ''; projectFilter = ''">清除筛选</BaseButton>
+    <EmptyState v-else-if="!runs.length" icon="search" :title='t("没有匹配的运行记录")' :description='t("调整搜索或筛选条件。")'>
+      <BaseButton icon="x" @click="search = ''; statusFilter = ''; projectFilter = ''">{{ t("清除筛选") }}</BaseButton>
     </EmptyState>
 
     <template v-else>
@@ -212,15 +214,15 @@ useLiveRefresh(
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>状态</th>
-                  <th>模型 / 供应商</th>
-                  <th>协议</th>
-                  <th>思考模式</th>
-                  <th class="num">Tokens</th>
-                  <th class="num">耗时</th>
-                  <th>完成原因</th>
-                  <th>对话</th>
-                  <th>时间</th>
+                  <th>{{ t("状态") }}</th>
+                  <th>{{ t("模型 / 供应商") }}</th>
+                  <th>{{ t("协议") }}</th>
+                  <th>{{ t("思考模式") }}</th>
+                  <th class="num">{{ t("Tokens") }}</th>
+                  <th class="num">{{ t("耗时") }}</th>
+                  <th>{{ t("完成原因") }}</th>
+                  <th>{{ t("对话") }}</th>
+                  <th>{{ t("时间") }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -232,7 +234,7 @@ useLiveRefresh(
                     <div class="run-model">
                       <span class="run-model__icon"><Icon name="cpu" :size="13" /></span>
                       <div class="min0">
-                        <div class="run-model__name">{{ run.model_name || '未登记模型' }}</div>
+                        <div class="run-model__name">{{ run.model_name || t('未登记模型') }}</div>
                         <div class="run-model__sub">{{ run.provider_name || run.provider_id || '—' }} · {{ run.id.slice(0, 16) }}…</div>
                       </div>
                     </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -94,7 +96,7 @@ const sectionEntries = computed(() => Object.entries(preview.value?.context || {
 
 const compareTarget = computed(() => compareSnapshot.value)
 const compareOptions = computed(() => snapshots.value.map((s) => ({
-  value: s.id, label: `${s.title} · v${s.version} · ${relativeTime(s.updated_at)}`,
+  value: s.id, label: t('{0} · v{1} · {2}', s.title, s.version, relativeTime(s.updated_at)),
 })))
 
 async function loadProjects() {
@@ -142,7 +144,7 @@ onMounted(async () => {
       }
       applySnapshot(snap)
     } catch (err) {
-      toast.error('无法打开指定快照', apiErrorMessage(err))
+      toast.error(t('无法打开指定快照'), apiErrorMessage(err))
     }
   }
 })
@@ -192,16 +194,16 @@ function buildPreview(result: ContextResult): PreviewState {
 
 async function generate() {
   if (!projectId.value) {
-    toast.error('请选择项目')
+    toast.error(t('请选择项目'))
     return
   }
   const budget = normalizeBudget()
   if (budget === null) {
-    toast.error('Token 预算应在 256 到 200000 之间')
+    toast.error(t('Token 预算应在 256 到 200000 之间'))
     return
   }
   if (!includes.value.length) {
-    toast.error('至少选择一个 Context Section')
+    toast.error(t('至少选择一个 Context Section'))
     return
   }
   generating.value = true
@@ -221,7 +223,7 @@ async function generate() {
     viewMode.value = 'sections'
     snapshotTitle.value = ''
     if (result.warnings?.length) {
-      toast.info('上下文已生成，包含提示', result.warnings.join('；'))
+      toast.info(t('上下文已生成，包含提示'), result.warnings.join('；'))
     }
   } catch (err) {
     previewError.value = apiErrorMessage(err)
@@ -261,7 +263,7 @@ async function openSnapshot(snap: ContextSnapshot) {
     const full = await contextService.getSnapshot(snap.id)
     applySnapshot(full)
   } catch (err) {
-    toast.error('加载上下文快照失败', apiErrorMessage(err))
+    toast.error(t('加载上下文快照失败'), apiErrorMessage(err))
   }
 }
 
@@ -310,7 +312,7 @@ async function saveSnapshot(asNew = false) {
       }
       snapshotTitle.value = updated.title
       previewDirty.value = false
-      toast.success('上下文快照已更新', `v${updated.version}`)
+      toast.success(t('上下文快照已更新'), `v${updated.version}`)
     } else {
       const payload: SnapshotInput = {
         project_id: p.project_id,
@@ -335,11 +337,11 @@ async function saveSnapshot(asNew = false) {
       }
       snapshotTitle.value = saved.title
       previewDirty.value = false
-      toast.success('上下文快照已保存', saved.title)
+      toast.success(t('上下文快照已保存'), saved.title)
     }
     await loadSnapshots()
   } catch (err) {
-    toast.error('保存上下文快照失败', apiErrorMessage(err))
+    toast.error(t('保存上下文快照失败'), apiErrorMessage(err))
   } finally {
     saving.value = false
   }
@@ -358,10 +360,10 @@ async function removeSnapshot() {
       snapshotTitle.value = ''
     }
     deleteTarget.value = null
-    toast.success('快照已删除', target.title)
+    toast.success(t('快照已删除'), target.title)
     await loadSnapshots()
   } catch (err) {
-    toast.error('删除快照失败', apiErrorMessage(err))
+    toast.error(t('删除快照失败'), apiErrorMessage(err))
   } finally {
     deleting.value = false
   }
@@ -370,9 +372,9 @@ async function removeSnapshot() {
 async function exportSnapshot(snap: ContextSnapshot) {
   try {
     const name = await contextService.exportSnapshot(snap.id)
-    if (name) toast.success('快照已导出', name)
+    if (name) toast.success(t('快照已导出'), name)
   } catch (err) {
-    toast.error('导出失败', apiErrorMessage(err))
+    toast.error(t('导出失败'), apiErrorMessage(err))
   }
 }
 
@@ -382,10 +384,10 @@ async function exportPreview() {
   if (p.snapshot?.id) {
     try {
       const name = await contextService.exportSnapshot(p.snapshot.id)
-      if (name) toast.success('上下文快照已导出', name)
+      if (name) toast.success(t('上下文快照已导出'), name)
       return
     } catch (err) {
-      toast.error('导出快照失败', apiErrorMessage(err))
+      toast.error(t('导出快照失败'), apiErrorMessage(err))
       return
     }
   }
@@ -393,16 +395,16 @@ async function exportPreview() {
   const safeName = rawName.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) || 'aimemory-context'
   const blob = new Blob([p.content_markdown], { type: 'text/markdown;charset=utf-8' })
   const name = await saveBlobFile(blob, `${safeName}.md`)
-  if (name) toast.success('Markdown 已保存', name)
+  if (name) toast.success(t('Markdown 已保存'), name)
 }
 
 function openCompare() {
   if (!preview.value) {
-    toast.error('请先生成或载入上下文')
+    toast.error(t('请先生成或载入上下文'))
     return
   }
   if (!snapshots.value.length) {
-    toast.error('项目中还没有已保存的快照')
+    toast.error(t('项目中还没有已保存的快照'))
     return
   }
   compareTargetId.value = snapshots.value.find((s) => s.id !== loadedSnapshot.value?.id)?.id || snapshots.value[0].id
@@ -419,7 +421,7 @@ watch([compareOpen, compareTargetId], async ([open, id]) => {
     compareSnapshot.value = await contextService.getSnapshot(String(id))
   } catch (err) {
     compareSnapshot.value = null
-    toast.error('加载对比快照失败', apiErrorMessage(err))
+    toast.error(t('加载对比快照失败'), apiErrorMessage(err))
   } finally {
     compareTargetLoading.value = false
   }
@@ -443,7 +445,7 @@ function openSource(source: ContextSource) {
 
 function sourceTypeLabel(type: string): string {
   const map: Record<string, string> = {
-    project: '项目', knowledge: '知识', conversation: '历史对话', decision: '技术决策', task: '任务', document: '文档',
+    project: t('项目'), knowledge: t('知识'), conversation: t('历史对话'), decision: t('技术决策'), task: t('任务'), document: t('文档'),
   }
   return map[type] || type
 }
@@ -456,7 +458,7 @@ function sourceTypeIcon(type: string): string {
 }
 
 function sectionLabel(key: string): string {
-  return SECTION_LABELS[key] || (key === 'manual_edit' ? '手动编辑内容' : key)
+  return SECTION_LABELS[key] || (key === 'manual_edit' ? t('手动编辑内容') : key)
 }
 
 function goNewProject() {
@@ -471,12 +473,12 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
 <template>
   <div class="page context-page">
     <PageHeader
-      title="上下文工作台"
-      subtitle="按任务关键词组装项目概览、架构、数据库、决策、相关知识与历史对话。所有内容都带有来源，推理内容与归档/弃用知识默认排除，Token 预算可控制。"
+      :title='t("上下文工作台")'
+      :subtitle='t("按任务关键词组装项目概览、架构、数据库、决策、相关知识与历史对话。所有内容都带有来源，推理内容与归档/弃用知识默认排除，Token 预算可控制。")'
     >
       <template #actions>
-        <BaseButton v-if="projectId" icon="folder" @click="router.push(`/projects/${projectId}?tab=context`)">项目上下文</BaseButton>
-        <BaseButton icon="refresh" :loading="snapshotsLoading" @click="loadSnapshots">刷新快照</BaseButton>
+        <BaseButton v-if="projectId" icon="folder" @click="router.push(`/projects/${projectId}?tab=context`)">{{ t("项目上下文") }}</BaseButton>
+        <BaseButton icon="refresh" :loading="snapshotsLoading" @click="loadSnapshots">{{ t("刷新快照") }}</BaseButton>
         <TimeOrderToggle />
       </template>
     </PageHeader>
@@ -484,40 +486,40 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
     <ErrorBanner v-if="projectsError" :message="projectsError" @retry="loadProjects" />
 
     <div v-if="projectsLoading" class="panel" style="padding: 28px">
-      <div class="loading-line"><span class="spinner" /> 正在加载项目…</div>
+      <div class="loading-line"><span class="spinner" /> {{ t("正在加载项目…") }}</div>
     </div>
 
     <EmptyState
       v-else-if="!projects.length"
       icon="layers"
-      title="先创建一个项目"
-      description="Context Builder 以项目为边界聚合知识、决策与对话。创建项目并导入对话或写入知识后，再回来生成上下文。"
+      :title='t("先创建一个项目")'
+      :description='t("Context Builder 以项目为边界聚合知识、决策与对话。创建项目并导入对话或写入知识后，再回来生成上下文。")'
     >
-      <BaseButton variant="primary" icon="plus" @click="goNewProject">新建项目</BaseButton>
+      <BaseButton variant="primary" icon="plus" @click="goNewProject">{{ t("新建项目") }}</BaseButton>
     </EmptyState>
 
     <div v-else class="context-layout">
       <!-- Left controls -->
       <aside class="controls-panel panel scroll-y">
         <section class="control-section">
-          <div class="control-label"><span>项目选择</span><span class="required">*</span></div>
+          <div class="control-label"><span>{{ t("项目选择") }}</span><span class="required">*</span></div>
           <BaseSelect :model-value="projectId" :options="projectOptions" @update:model-value="onProjectChange" />
           <div v-if="currentProject" class="project-line">
             <span class="dot dot--success" />
             <span class="truncate">{{ currentProject.name }}</span>
-            <span class="dim">· {{ currentProject.tech_stack?.slice(0, 3).join(', ') || '未填技术栈' }}</span>
+            <span class="dim">· {{ currentProject.tech_stack?.slice(0, 3).join(', ') || t('未填技术栈') }}</span>
           </div>
         </section>
 
         <section class="control-section">
-          <div class="control-label">任务描述 <span class="dim">（用于关键词检索相关知识与对话）</span></div>
-          <BaseTextarea v-model="task" :rows="3" placeholder="例如：优化用户数据分片方案，评估迁移成本" />
+          <div class="control-label">{{ t("任务描述") }} <span class="dim">{{ t("（用于关键词检索相关知识与对话）") }}</span></div>
+          <BaseTextarea v-model="task" :rows="3" :placeholder='t("例如：优化用户数据分片方案，评估迁移成本")' />
         </section>
 
         <section class="control-section">
           <div class="row-between">
-            <span class="control-label">Include Sections</span>
-            <span class="dim" style="font-size: 10.5px">已选 {{ includeCount }} 项</span>
+            <span class="control-label">{{ t("Include Sections") }}</span>
+            <span class="dim" style="font-size: 10.5px">{{ t("已选") }} {{ includeCount }} {{ t("项") }}</span>
           </div>
           <div class="include-list">
             <BaseCheckbox
@@ -529,36 +531,36 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
             />
           </div>
           <div class="exclude-row">
-            <BaseCheckbox :model-value="true" disabled label="restricted_reasoning" />
-            <span class="dim">始终排除 · 推理内容不会进入上下文</span>
+            <BaseCheckbox :model-value="true" disabled :label='t("restricted_reasoning")' />
+            <span class="dim">{{ t("始终排除 · 推理内容不会进入上下文") }}</span>
           </div>
-          <div class="field-hint mt-8">未勾选的 section 不会出现在上下文中。已归档/已弃用的知识不会被 Context Builder 引用。</div>
+          <div class="field-hint mt-8">{{ t("未勾选的 section 不会出现在上下文中。已归档/已弃用的知识不会被 Context Builder 引用。") }}</div>
         </section>
 
         <section class="control-section">
           <div class="row-between">
-            <span class="control-label">Token 预算</span>
-            <span class="dim" style="font-size: 10.5px">本地估算</span>
+            <span class="control-label">{{ t("Token 预算") }}</span>
+            <span class="dim" style="font-size: 10.5px">{{ t("本地估算") }}</span>
           </div>
           <div class="budget-row">
             <BaseInput v-model="maxTokensText" type="number" min="256" max="200000" step="500" />
             <div class="budget-presets">
-              <button v-for="n in [4000, 8000, 12000, 24000]" :key="n" type="button" class="budget-chip" :class="{ 'is-active': maxTokensText === String(n) }" @click="setBudget(n)">{{ n / 1000 }}k</button>
+              <button v-for="n in [4000, 8000, 12000, 24000]" :key="n" type="button" class="budget-chip" :class="{ 'is-active': maxTokensText === String(n) }" @click="setBudget(n)">{{ n / 1000 }}{{ t("k") }}</button>
             </div>
           </div>
-          <div class="field-hint">Token 估算不是供应商 tokenizer 结果。超预算的内容会被截断并标记。</div>
+          <div class="field-hint">{{ t("Token 估算不是供应商 tokenizer 结果。超预算的内容会被截断并标记。") }}</div>
         </section>
 
         <section class="control-section">
           <BaseButton variant="primary" icon="sparkles" :loading="generating" :disabled="!canGenerate" style="width: 100%" @click="generate">
-            {{ generating ? '正在组装上下文…' : '生成上下文' }}
+            {{ generating ? t('正在组装上下文…') : t('生成上下文') }}
           </BaseButton>
           <div v-if="previewError" class="callout callout--danger mt-8"><Icon name="alert" :size="13" /><span>{{ previewError }}</span></div>
         </section>
 
         <section class="control-section">
-          <div class="control-label">Snapshot</div>
-          <BaseInput v-model="snapshotTitle" placeholder="快照标题（留空自动生成）" />
+          <div class="control-label">{{ t("Snapshot") }}</div>
+          <BaseInput v-model="snapshotTitle" :placeholder='t("快照标题（留空自动生成）")' />
           <div class="snapshot-actions">
             <BaseButton
               v-if="loadedSnapshot"
@@ -567,27 +569,27 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
               :loading="saving"
               :disabled="!canSave"
               @click="saveSnapshot(false)"
-            >更新当前快照</BaseButton>
+            >{{ t("更新当前快照") }}</BaseButton>
             <BaseButton
               :variant="loadedSnapshot ? 'default' : 'primary'"
               icon="save"
               :loading="saving"
               :disabled="!canSave"
               @click="saveSnapshot(true)"
-            >另存为新快照</BaseButton>
+            >{{ t("另存为新快照") }}</BaseButton>
           </div>
-          <div v-if="loadedSnapshot" class="field-hint mt-8">当前编辑基于快照 v{{ loadedSnapshot.version }}（{{ loadedSnapshot.title }}）。更新会生成 v{{ loadedSnapshot.version + 1 }}。</div>
-          <div v-else class="field-hint mt-8">保存后会记录 include/exclude、Token 预算、分节上下文、Markdown 与完整来源。</div>
+          <div v-if="loadedSnapshot" class="field-hint mt-8">{{ t("当前编辑基于快照 v") }}{{ loadedSnapshot.version }}{{ t("（") }}{{ loadedSnapshot.title }}{{ t("）。更新会生成 v") }}{{ loadedSnapshot.version + 1 }}{{ t("。") }}</div>
+          <div v-else class="field-hint mt-8">{{ t("保存后会记录 include/exclude、Token 预算、分节上下文、Markdown 与完整来源。") }}</div>
         </section>
 
         <section class="control-section snapshots-section">
           <div class="row-between">
-            <span class="control-label">已保存快照</span>
-            <span class="dim" style="font-size: 10.5px">{{ snapshots.length }} 个</span>
+            <span class="control-label">{{ t("已保存快照") }}</span>
+            <span class="dim" style="font-size: 10.5px">{{ snapshots.length }} {{ t("个") }}</span>
           </div>
           <ErrorBanner v-if="snapshotsError" :message="snapshotsError" @retry="loadSnapshots" inline />
-          <div v-if="snapshotsLoading && !snapshots.length" class="loading-line"><span class="spinner" /> 加载快照…</div>
-          <EmptyState v-else-if="!snapshots.length" icon="layers" title="还没有快照" description="生成上下文并保存后，可以在这里按版本载入与对比。" compact />
+          <div v-if="snapshotsLoading && !snapshots.length" class="loading-line"><span class="spinner" /> {{ t("加载快照…") }}</div>
+          <EmptyState v-else-if="!snapshots.length" icon="layers" :title='t("还没有快照")' :description='t("生成上下文并保存后，可以在这里按版本载入与对比。")' compact />
           <div v-else class="snapshot-list">
             <div
               v-for="snap in orderedSnapshots"
@@ -597,12 +599,12 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
             >
               <button type="button" class="snapshot-item__main" @click="openSnapshot(snap)">
                 <span class="snapshot-item__title">{{ snap.title }}</span>
-                <span class="snapshot-item__meta">v{{ snap.version }} · {{ formatNumber(snap.token_estimate) }} tokens · {{ (snap.sources || []).length }} 来源</span>
-                <span class="snapshot-item__meta">{{ relativeTime(snap.updated_at) }} · {{ snap.task || '无任务描述' }}</span>
+                <span class="snapshot-item__meta">{{ t("v") }}{{ snap.version }} · {{ formatNumber(snap.token_estimate) }} {{ t("tokens ·") }} {{ (snap.sources || []).length }} {{ t("来源") }}</span>
+                <span class="snapshot-item__meta">{{ relativeTime(snap.updated_at) }} · {{ snap.task || t('无任务描述') }}</span>
               </button>
               <div class="row gap-2">
-                <button type="button" class="mini-btn" title="导出 Markdown" @click="exportSnapshot(snap)"><Icon name="download" :size="13" /></button>
-                <button type="button" class="mini-btn mini-btn--danger" title="删除快照" @click="deleteTarget = snap"><Icon name="trash" :size="13" /></button>
+                <button type="button" class="mini-btn" :title='t("导出 Markdown")' @click="exportSnapshot(snap)"><Icon name="download" :size="13" /></button>
+                <button type="button" class="mini-btn mini-btn--danger" :title='t("删除快照")' @click="deleteTarget = snap"><Icon name="trash" :size="13" /></button>
               </div>
             </div>
           </div>
@@ -612,45 +614,45 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
       <!-- Right preview -->
       <section class="preview-panel panel">
         <div v-if="generating && !preview" class="preview-empty">
-          <div class="loading-line"><span class="spinner" /> 正在检索知识、决策与历史对话…</div>
+          <div class="loading-line"><span class="spinner" /> {{ t("正在检索知识、决策与历史对话…") }}</div>
         </div>
         <div v-else-if="!preview" class="preview-empty">
           <EmptyState
             icon="layers"
-            title="生成项目上下文"
-            description="在左侧选择项目、填写当前任务并调整 Token 预算，然后点击“生成上下文”。AIMemory 会在本地 SQLite 中检索项目资料，返回带来源的上下文预览。"
+            :title='t("生成项目上下文")'
+            :description='t("在左侧选择项目、填写当前任务并调整 Token 预算，然后点击“生成上下文”。AIMemory 会在本地 SQLite 中检索项目资料，返回带来源的上下文预览。")'
           >
             <div class="preview-empty__chips">
-              <span class="chip">真实数据库内容</span>
-              <span class="chip">来源可追溯</span>
-              <span class="chip">推理默认排除</span>
-              <span class="chip">可保存快照</span>
+              <span class="chip">{{ t("真实数据库内容") }}</span>
+              <span class="chip">{{ t("来源可追溯") }}</span>
+              <span class="chip">{{ t("推理默认排除") }}</span>
+              <span class="chip">{{ t("可保存快照") }}</span>
             </div>
           </EmptyState>
         </div>
         <template v-else>
           <header class="preview-head">
             <div class="preview-head__title">
-              <div class="eyebrow">Context Preview · {{ preview.project_id }}</div>
-              <h2>{{ preview.snapshot?.title || '未保存的上下文预览' }}</h2>
+              <div class="eyebrow">{{ t("Context Preview ·") }} {{ preview.project_id }}</div>
+              <h2>{{ preview.snapshot?.title || t('未保存的上下文预览') }}</h2>
               <div class="preview-head__meta">
-                <span v-if="preview.snapshot" class="chip chip--accent">v{{ preview.snapshot.version }} 已保存</span>
-                <BaseBadge v-else-if="previewDirty" tone="warning" dot>未保存</BaseBadge>
-                <span class="chip">约 {{ formatNumber(preview.token_estimate) }} tokens / 预算 {{ formatNumber(preview.max_tokens) }}</span>
-                <span class="chip chip--purple">知识 {{ sourceCounts.knowledge }}</span>
-                <span class="chip chip--info">对话 {{ sourceCounts.conversations }}</span>
-                <span class="chip">来源 {{ sourceCounts.total }}</span>
+                <span v-if="preview.snapshot" class="chip chip--accent">{{ t("v") }}{{ preview.snapshot.version }} {{ t("已保存") }}</span>
+                <BaseBadge v-else-if="previewDirty" tone="warning" dot>{{ t("未保存") }}</BaseBadge>
+                <span class="chip">{{ t("约") }} {{ formatNumber(preview.token_estimate) }} {{ t("tokens / 预算") }} {{ formatNumber(preview.max_tokens) }}</span>
+                <span class="chip chip--purple">{{ t("知识") }} {{ sourceCounts.knowledge }}</span>
+                <span class="chip chip--info">{{ t("对话") }} {{ sourceCounts.conversations }}</span>
+                <span class="chip">{{ t("来源") }} {{ sourceCounts.total }}</span>
               </div>
-              <div class="preview-head__task">任务：{{ preview.task || '未填写（仅基于项目结构）' }}</div>
+              <div class="preview-head__task">{{ t("任务：") }}{{ preview.task || t('未填写（仅基于项目结构）') }}</div>
             </div>
             <div class="preview-head__actions">
-              <BaseButton v-if="!manualEditing" size="sm" icon="edit" :disabled="generating" @click="startEdit">手动调整</BaseButton>
+              <BaseButton v-if="!manualEditing" size="sm" icon="edit" :disabled="generating" @click="startEdit">{{ t("手动调整") }}</BaseButton>
               <template v-else>
-                <BaseButton size="sm" variant="ghost" @click="cancelEdit">取消编辑</BaseButton>
-                <BaseButton size="sm" variant="primary" icon="check" @click="applyEdit">应用修改</BaseButton>
+                <BaseButton size="sm" variant="ghost" @click="cancelEdit">{{ t("取消编辑") }}</BaseButton>
+                <BaseButton size="sm" variant="primary" icon="check" @click="applyEdit">{{ t("应用修改") }}</BaseButton>
               </template>
-              <BaseButton size="sm" icon="branch" :disabled="!snapshots.length" @click="openCompare">版本对比</BaseButton>
-              <BaseButton size="sm" icon="download" @click="exportPreview">导出 Markdown</BaseButton>
+              <BaseButton size="sm" icon="branch" :disabled="!snapshots.length" @click="openCompare">{{ t("版本对比") }}</BaseButton>
+              <BaseButton size="sm" icon="download" @click="exportPreview">{{ t("导出 Markdown") }}</BaseButton>
             </div>
           </header>
 
@@ -658,19 +660,19 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
             <div v-for="w in preview.warnings" :key="w" class="callout callout--warning"><Icon name="alert" :size="13" /><span>{{ w }}</span></div>
           </div>
           <div v-if="isOverBudget" class="preview-warnings">
-            <div class="callout callout--warning"><Icon name="alert" :size="13" /><span>当前内容约 {{ formatNumber(preview.token_estimate) }} tokens，超过预算 {{ formatNumber(preview.max_tokens) }}。请在重新生成时提高预算，或编辑内容删减。</span></div>
+            <div class="callout callout--warning"><Icon name="alert" :size="13" /><span>{{ t("当前内容约") }} {{ formatNumber(preview.token_estimate) }} {{ t("tokens，超过预算") }} {{ formatNumber(preview.max_tokens) }}{{ t("。请在重新生成时提高预算，或编辑内容删减。") }}</span></div>
           </div>
 
           <div v-if="!manualEditing" class="preview-toolbar">
             <div class="segmented">
-              <button type="button" :class="{ active: viewMode === 'sections' }" @click="viewMode = 'sections'">分区预览</button>
-              <button type="button" :class="{ active: viewMode === 'markdown' }" @click="viewMode = 'markdown'">完整 Markdown</button>
-              <button type="button" :class="{ active: viewMode === 'sources' }" @click="viewMode = 'sources'">来源 ({{ preview.sources.length }})</button>
+              <button type="button" :class="{ active: viewMode === 'sections' }" @click="viewMode = 'sections'">{{ t("分区预览") }}</button>
+              <button type="button" :class="{ active: viewMode === 'markdown' }" @click="viewMode = 'markdown'">{{ t("完整 Markdown") }}</button>
+              <button type="button" :class="{ active: viewMode === 'sources' }" @click="viewMode = 'sources'">{{ t("来源 (") }}{{ preview.sources.length }})</button>
             </div>
             <div class="row gap-6">
-              <BaseBadge v-if="previewDirty" tone="warning">有未保存更改</BaseBadge>
-              <BaseBadge v-else-if="loadedSnapshot" tone="success">与快照同步</BaseBadge>
-              <span class="dim" style="font-size: 10.5px">Token 估算为本机启发式</span>
+              <BaseBadge v-if="previewDirty" tone="warning">{{ t("有未保存更改") }}</BaseBadge>
+              <BaseBadge v-else-if="loadedSnapshot" tone="success">{{ t("与快照同步") }}</BaseBadge>
+              <span class="dim" style="font-size: 10.5px">{{ t("Token 估算为本机启发式") }}</span>
             </div>
           </div>
 
@@ -678,24 +680,24 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
             <template v-if="manualEditing">
               <div class="callout callout--info mb-12">
                 <Icon name="info" :size="14" />
-                <span>手动编辑会产生一个完整 Markdown 内容。分区视图将被替换为单一“手动编辑内容”分区，原始 sources 仍保留，需点击“应用修改”后再保存。</span>
+                <span>{{ t("手动编辑会产生一个完整 Markdown 内容。分区视图将被替换为单一“手动编辑内容”分区，原始 sources 仍保留，需点击“应用修改”后再保存。") }}</span>
               </div>
               <BaseTextarea v-model="editBuffer" :rows="24" mono />
               <div class="row gap-8 mt-12">
-                <BaseButton variant="primary" icon="check" @click="applyEdit">应用修改</BaseButton>
-                <BaseButton variant="ghost" @click="cancelEdit">放弃修改</BaseButton>
+                <BaseButton variant="primary" icon="check" @click="applyEdit">{{ t("应用修改") }}</BaseButton>
+                <BaseButton variant="ghost" @click="cancelEdit">{{ t("放弃修改") }}</BaseButton>
               </div>
             </template>
 
             <template v-else-if="viewMode === 'sections'">
-              <div v-if="!sectionEntries.length" class="panel"><EmptyState icon="layers" title="上下文中没有可展示的分区" description="可能所选 include 均无可用数据。请调整 include 或补充项目知识、文档与决策。" compact /></div>
+              <div v-if="!sectionEntries.length" class="panel"><EmptyState icon="layers" :title='t("上下文中没有可展示的分区")' :description='t("可能所选 include 均无可用数据。请调整 include 或补充项目知识、文档与决策。")' compact /></div>
               <article v-for="[key, content] in sectionEntries" :key="key" class="section-card">
                 <header class="section-card__head">
                   <span class="section-card__mark" />
                   <h3>{{ sectionLabel(key) }}</h3>
-                  <span class="dim">{{ formatNumber(estimateTokens(content)) }} tokens</span>
+                  <span class="dim">{{ formatNumber(estimateTokens(content)) }} {{ t("tokens") }}</span>
                 </header>
-                <MarkdownView :source="content" empty-text="（空）" />
+                <MarkdownView :source="content" :empty-text="t('（空）')" />
               </article>
             </template>
 
@@ -706,7 +708,7 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
             </template>
 
             <template v-else>
-              <div v-if="!preview.sources.length" class="panel"><EmptyState icon="link" title="没有来源记录" description="这次上下文中没有引用具体的知识、对话、决策、任务或文档。" compact /></div>
+              <div v-if="!preview.sources.length" class="panel"><EmptyState icon="link" :title='t("没有来源记录")' :description='t("这次上下文中没有引用具体的知识、对话、决策、任务或文档。")' compact /></div>
               <div v-else class="source-list">
                 <button
                   v-for="(source, idx) in preview.sources"
@@ -717,21 +719,21 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
                 >
                   <span class="source-card__icon"><Icon :name="sourceTypeIcon(source.type)" :size="14" /></span>
                   <div class="grow min0">
-                    <div class="source-card__title">{{ source.title || source.id || source.conversation_id || '未命名来源' }}</div>
+                    <div class="source-card__title">{{ source.title || source.id || source.conversation_id || t('未命名来源') }}</div>
                     <div class="source-card__meta">
                       <span class="chip chip--mono">{{ sourceTypeLabel(source.type) }}</span>
                       <span v-if="source.category" class="chip">{{ source.category }}</span>
                       <span v-if="source.status" class="chip">{{ source.status }}</span>
                       <span v-if="source.id" class="dim mono">{{ source.id }}</span>
                     </div>
-                    <div v-if="(source.message_ids || []).length" class="source-card__ids mono">messages: {{ (source.message_ids || []).join(', ') }}</div>
+                    <div v-if="(source.message_ids || []).length" class="source-card__ids mono">{{ t("messages:") }} {{ (source.message_ids || []).join(', ') }}</div>
                   </div>
                   <Icon name="chevron-right" :size="13" class="dim" />
                 </button>
               </div>
               <div class="callout callout--info mt-12">
                 <Icon name="info" :size="14" />
-                <span>来源保留到知识节点、决策、任务、文档以及历史消息 ID，便于其他 AI 或开发者回溯。点击知识/对话来源可直接打开对应记录。</span>
+                <span>{{ t("来源保留到知识节点、决策、任务、文档以及历史消息 ID，便于其他 AI 或开发者回溯。点击知识/对话来源可直接打开对应记录。") }}</span>
               </div>
             </template>
           </div>
@@ -740,41 +742,41 @@ useLiveRefresh(() => Promise.all([loadProjects(), loadSnapshots()]), {
     </div>
 
     <!-- Compare snapshots -->
-    <BaseDialog v-model="compareOpen" title="上下文版本对比" subtitle="将当前预览内容与项目中已保存的快照对比" size="xl">
+    <BaseDialog v-model="compareOpen" :title='t("上下文版本对比")' :subtitle='t("将当前预览内容与项目中已保存的快照对比")' size="xl">
       <div v-if="preview" class="compare-form">
         <div class="field">
-          <label class="field-label">对比基准</label>
-          <div class="compare-current">当前预览 · {{ preview.snapshot ? `快照 v${preview.snapshot.version}` : '未保存' }} · 约 {{ formatNumber(preview.token_estimate) }} tokens</div>
+          <label class="field-label">{{ t("对比基准") }}</label>
+          <div class="compare-current">{{ t("当前预览 ·") }} {{ preview.snapshot ? t('快照 v{0}', preview.snapshot.version) : t('未保存') }} {{ t("· 约") }} {{ formatNumber(preview.token_estimate) }} {{ t("tokens") }}</div>
         </div>
         <div class="field">
-          <label class="field-label">选择已保存快照</label>
-          <BaseSelect v-model="compareTargetId" :options="compareOptions" placeholder="选择快照" />
+          <label class="field-label">{{ t("选择已保存快照") }}</label>
+          <BaseSelect v-model="compareTargetId" :options="compareOptions" :placeholder='t("选择快照")' />
         </div>
       </div>
       <div class="diff-wrap mt-12">
-        <div v-if="compareTargetLoading" class="loading-line"><span class="spinner" /> 正在按需加载对比快照…</div>
+        <div v-if="compareTargetLoading" class="loading-line"><span class="spinner" /> {{ t("正在按需加载对比快照…") }}</div>
         <DiffViewer
           v-else-if="compareTarget && preview"
           :left="compareTarget.content_markdown"
           :right="preview.content_markdown"
           :left-label="`${compareTarget.title} · v${compareTarget.version}`"
-          right-label="当前预览"
+          :right-label="t('当前预览')"
           :as-json="false"
           :max-lines="2000"
         />
-        <EmptyState v-else icon="branch" title="选择一个快照进行对比" compact />
+        <EmptyState v-else icon="branch" :title='t("选择一个快照进行对比")' compact />
       </div>
       <template #footer>
-        <BaseButton @click="compareOpen = false">关闭</BaseButton>
+        <BaseButton @click="compareOpen = false">{{ t("关闭") }}</BaseButton>
       </template>
     </BaseDialog>
 
     <ConfirmDialog
       :model-value="!!deleteTarget"
-      title="删除上下文快照"
-      :message="`确定删除快照「${deleteTarget?.title || ''}」吗？`"
-      detail="删除采用软删除，已导出的 Markdown 与数据库历史备份不受影响。"
-      confirm-label="删除快照"
+      :title='t("删除上下文快照")'
+      :message="t('确定删除快照「{0}」吗？', deleteTarget?.title || '')"
+      :detail='t("删除采用软删除，已导出的 Markdown 与数据库历史备份不受影响。")'
+      :confirm-label='t("删除快照")'
       danger
       :loading="deleting"
       @update:model-value="!$event && (deleteTarget = null)"

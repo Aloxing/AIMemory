@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import Icon from './Icon.vue'
 
@@ -30,18 +32,18 @@ function goTo(page: number) {
 <template>
   <div v-if="total > 0 && (showSinglePage || total > pageSize)" class="pagination" :class="{ 'pagination--compact': compact }">
     <template v-if="compact">
-      <button type="button" class="pagination__nav" :disabled="page <= 1" aria-label="上一页" title="上一页" @click="goTo(page - 1)">
+      <button type="button" class="pagination__nav" :disabled="page <= 1" :aria-label='t("上一页")' :title='t("上一页")' @click="goTo(page - 1)">
         <Icon name="chevron-left" :size="13" />
       </button>
       <span class="pagination__position">{{ page }} / {{ pageCount }}</span>
-      <button type="button" class="pagination__nav" :disabled="page >= pageCount" aria-label="下一页" title="下一页" @click="goTo(page + 1)">
+      <button type="button" class="pagination__nav" :disabled="page >= pageCount" :aria-label='t("下一页")' :title='t("下一页")' @click="goTo(page + 1)">
         <Icon name="chevron-right" :size="13" />
       </button>
     </template>
     <template v-else>
-    <span class="pagination__summary">共 {{ total }} 条</span>
+    <span class="pagination__summary">{{ t("共") }} {{ total }} {{ t("条") }}</span>
     <div class="pagination__controls">
-      <button type="button" class="pagination__nav" :disabled="page <= 1" aria-label="上一页" title="上一页" @click="goTo(page - 1)">
+      <button type="button" class="pagination__nav" :disabled="page <= 1" :aria-label='t("上一页")' :title='t("上一页")' @click="goTo(page - 1)">
         <Icon name="chevron-left" :size="13" />
       </button>
       <template v-for="(item, index) in pages" :key="`${item}-${index}`">
@@ -57,11 +59,11 @@ function goTo(page: number) {
           {{ item }}
         </button>
       </template>
-      <button type="button" class="pagination__nav" :disabled="page >= pageCount" aria-label="下一页" title="下一页" @click="goTo(page + 1)">
+      <button type="button" class="pagination__nav" :disabled="page >= pageCount" :aria-label='t("下一页")' :title='t("下一页")' @click="goTo(page + 1)">
         <Icon name="chevron-right" :size="13" />
       </button>
     </div>
-    <span class="pagination__position">第 {{ page }} / {{ pageCount }} 页</span>
+    <span class="pagination__position">{{ t("第") }} {{ page }} / {{ pageCount }} {{ t("页") }}</span>
     </template>
   </div>
 </template>

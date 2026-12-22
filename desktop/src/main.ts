@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { createApp, nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
@@ -57,7 +58,7 @@ async function warmupPages() {
     for (let index = 0; index < paths.length; index += 1) {
       const path = paths[index]
       const title = String(router.resolve(path).meta.title || path)
-      appStore.prewarmLabel = `正在缓存页面 ${index + 1}/${paths.length} · ${title}`
+      appStore.prewarmLabel = t('正在缓存页面 {0}/{1} · {2}', index + 1, paths.length, title)
       try {
         await router.replace(path)
         await nextTick()
@@ -69,7 +70,7 @@ async function warmupPages() {
     }
   } finally {
     warmupActive = false
-    appStore.prewarmLabel = '正在完成页面缓存…'
+    appStore.prewarmLabel = t('正在完成页面缓存…')
     if (router.currentRoute.value.fullPath !== originalFullPath) {
       await router.replace(originalFullPath).catch(() => {})
       await nextTick()
@@ -82,7 +83,7 @@ Promise.all([initRuntime(), router.isReady(), preloadRouteModules()])
   .then(async () => {
     appStore.booting = false
     appStore.prewarming = true
-    appStore.prewarmLabel = '正在准备页面缓存…'
+    appStore.prewarmLabel = t('正在准备页面缓存…')
     await nextTick()
     await delay(0)
     await warmupPages().catch(() => {})

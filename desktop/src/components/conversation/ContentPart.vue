@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, ref } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
@@ -25,7 +27,7 @@ const toolResultPreview = computed(() => {
   if (toolResultError.value) return toolResultError.value
   const out = toolResultOutput.value
   const text = typeof out === 'string' ? out : JSON.stringify(out ?? '')
-  return text.length > 180 ? `${text.slice(0, 180)}…` : text || '（空结果）'
+  return text.length > 180 ? `${text.slice(0, 180)}…` : text || t('（空结果）')
 })
 
 const attachmentId = computed(() => props.part.attachment_id || '')
@@ -56,9 +58,9 @@ const citationUrl = computed(() => String(meta.value.url || ''))
   <div class="content-part" :class="`content-part--${part.type}`">
     <!-- Text-like -->
     <template v-if="['text', 'refusal', 'untrusted_text'].includes(part.type)">
-      <div v-if="part.type === 'refusal'" class="part-banner part-banner--danger"><Icon name="alert" :size="13" /> 模型拒绝内容（Refusal）</div>
-      <div v-else-if="part.type === 'untrusted_text'" class="part-banner part-banner--warning"><Icon name="shield" :size="13" /> 不可信来源文本（Untrusted Text）</div>
-      <MarkdownView :source="part.text || ''" empty-text="（空文本）" />
+      <div v-if="part.type === 'refusal'" class="part-banner part-banner--danger"><Icon name="alert" :size="13" /> {{ t("模型拒绝内容（Refusal）") }}</div>
+      <div v-else-if="part.type === 'untrusted_text'" class="part-banner part-banner--warning"><Icon name="shield" :size="13" /> {{ t("不可信来源文本（Untrusted Text）") }}</div>
+      <MarkdownView :source="part.text || ''" :empty-text="t('（空文本）')" />
     </template>
 
     <pre v-else-if="part.type === 'json'" class="code-block part-json">{{ part.text || '{}' }}</pre>
@@ -70,20 +72,20 @@ const citationUrl = computed(() => String(meta.value.url || ''))
     <div v-else-if="part.type === 'tool_result'" class="tool-result-block" :class="{ 'is-error': toolResultIsError }">
       <button type="button" class="tool-result-block__head" :aria-expanded="openResult" @click="openResult = !openResult">
         <span class="tool-result-block__icon"><Icon name="terminal" :size="14" /></span>
-        <span class="tool-result-block__title">工具结果</span>
+        <span class="tool-result-block__title">{{ t("工具结果") }}</span>
         <BaseBadge :tone="toolResultIsError ? 'danger' : 'info'">
-          {{ toolResultIsError ? '错误' : (call?.result?.status || '已返回') }}
+          {{ toolResultIsError ? t('错误') : (call?.result?.status || t('已返回')) }}
         </BaseBadge>
-        <span v-if="meta.call_id" class="tool-result-block__call mono">call_id: {{ meta.call_id }}</span>
+        <span v-if="meta.call_id" class="tool-result-block__call mono">{{ t("call_id:") }} {{ meta.call_id }}</span>
         <span v-if="!openResult" class="tool-result-block__preview">{{ toolResultPreview }}</span>
         <Icon :name="openResult ? 'chevron-down' : 'chevron-right'" :size="13" class="tool-result-block__chevron" />
       </button>
       <div v-if="openResult" class="tool-result-block__body">
         <div v-if="toolResultError" class="callout callout--danger mb-8"><Icon name="alert" :size="13" /><span>{{ toolResultError }}</span></div>
-        <div class="field-hint mb-8">输出由 Provider 返回，可能为字符串、JSON 对象或内容块数组；原始 payload 始终保留。</div>
+        <div class="field-hint mb-8">{{ t("输出由 Provider 返回，可能为字符串、JSON 对象或内容块数组；原始 payload 始终保留。") }}</div>
         <JsonViewer :value="toolResultOutput" :default-depth="1" max-height="260px" />
         <details class="mt-8">
-          <summary class="details-summary">查看该内容块的原始 payload</summary>
+          <summary class="details-summary">{{ t("查看该内容块的原始 payload") }}</summary>
           <JsonViewer :value="raw" :default-depth="1" max-height="200px" class="mt-4" />
         </details>
       </div>
@@ -96,7 +98,7 @@ const citationUrl = computed(() => String(meta.value.url || ''))
         <span class="part-media-missing__icon"><Icon :name="typeIcon(part.type)" :size="15" /></span>
         <div>
           <div class="part-media-title">{{ kindLabel }}</div>
-          <div class="field-hint">{{ meta.url || '该内容块未写入附件文件，也没有可展示的 URL；原始引用保存在 raw_payload 中。' }}</div>
+          <div class="field-hint">{{ meta.url || t('该内容块未写入附件文件，也没有可展示的 URL；原始引用保存在 raw_payload 中。') }}</div>
         </div>
       </div>
       <JsonViewer :value="raw" :default-depth="1" max-height="160px" class="mt-8" />
@@ -104,7 +106,7 @@ const citationUrl = computed(() => String(meta.value.url || ''))
 
     <div v-else-if="part.type === 'citation'" class="citation-part">
       <Icon name="link" :size="13" />
-      <span>{{ meta.title || part.text || '引用' }}</span>
+      <span>{{ meta.title || part.text || t('引用') }}</span>
       <a v-if="citationUrl" :href="citationUrl" target="_blank" rel="noopener noreferrer" class="citation-part__url">{{ citationUrl }}</a>
       <BaseBadge v-if="meta.annotation_type" tone="muted">{{ meta.annotation_type }}</BaseBadge>
     </div>
@@ -113,7 +115,7 @@ const citationUrl = computed(() => String(meta.value.url || ''))
       <div class="row-between">
         <div class="row gap-6">
           <BaseBadge tone="muted">{{ part.provider_type || part.type }}</BaseBadge>
-          <span class="field-hint">{{ part.text ? '未知结构已保留原始 payload 与可读文本' : '无法映射的结构化内容块，已完整保留' }}</span>
+          <span class="field-hint">{{ part.text ? t('未知结构已保留原始 payload 与可读文本') : t('无法映射的结构化内容块，已完整保留') }}</span>
         </div>
         <span class="chip chip--muted">{{ kindLabel }}</span>
       </div>

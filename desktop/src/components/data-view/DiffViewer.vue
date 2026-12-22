@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import { prettyJson } from '@/utils/format'
 
@@ -11,7 +13,7 @@ const props = withDefaults(
     asJson?: boolean
     maxLines?: number
   }>(),
-  { leftLabel: '原始', rightLabel: '标准化', asJson: true, maxLines: 1200 },
+  { leftLabel: t('原始'), rightLabel: t('标准化'), asJson: true, maxLines: 1200 },
 )
 
 interface DiffRow {

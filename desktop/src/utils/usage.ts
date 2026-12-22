@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 export type UsageBucket = 'hour' | 'day'
 
 export function usageBucketLabel(bucket: string, granularity: UsageBucket): string {
@@ -19,8 +20,8 @@ export function usageCallTypeLabel(callType: string): string {
     case 'openai_compatible':
       return 'OpenAI Compatible'
     case 'other':
-      return '其他'
+      return t('其他')
     default:
-      return callType || '未知'
+      return callType || t('未知')
   }
 }

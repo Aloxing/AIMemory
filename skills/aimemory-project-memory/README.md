@@ -127,7 +127,7 @@ Skill 由 Agent 加载，标准本身不提供“会话开始前自动运行”�
 
 ## 6. 版本与边界
 
-- 针对 AIMemory **v1.0.0** 的 20 个 MCP 工具；端口和 API Key 由用户配置。Skill 自身版本为 `1.3.0`（支持 `save_conversation`、追加纠错与逐轮观察者记录，桌面固定端口说明）。
+- 针对 AIMemory **v1.1.0** 的 20 个 MCP 工具；端口和 API Key 由用户配置。Skill 自身版本为 `1.3.0`（支持 `save_conversation`、追加纠错与逐轮观察者记录，桌面固定端口说明）。
 - `save_conversation` 保存的是带 `project_id` 的项目对话；新建后可传 `conversation_id` 追加。**追加时 `project_id` 与 `conversation_id` 必须同时提供，且 `project_id` 必须等于对话所属项目。** 结果返回 `append_id` 与 `message_ids`；可用 `rollback_conversation_append` 整批撤回、`delete_conversation_message` 删除单条、`update_conversation_message` 修改单条（修改会把上一版本保留在 `metadata.revisions`）。该工具只写 canonical 文本消息，使用 `source_provider=source_protocol=mcp` 标记来源，不会保存原始 Provider payload、推理、usage、流式事件或工具调用结构；Provider 导入的消息不能通过这些纠错工具修改或删除。
 - `save_knowledge` 通过 MCP 创建新节点，不提供更新已有节点的 MCP 工具。写入前先搜索避免重复；修改已有知识请在 AIMemory 桌面 UI 中完成。
 - 完整原始对话（含 Provider 原始请求/响应、推理、usage 等）仍使用 AIMemory 现有导入功能保存；`save_conversation` 不等同于原始数据导入。

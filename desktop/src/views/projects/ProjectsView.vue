@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -46,10 +48,10 @@ const form = reactive({
 })
 
 const statusOptions = [
-  { value: 'active', label: '进行中' },
-  { value: 'paused', label: '已暂停' },
-  { value: 'completed', label: '已完成' },
-  { value: 'archived', label: '已归档' },
+  { value: 'active', label: t('进行中') },
+  { value: 'paused', label: t('已暂停') },
+  { value: 'completed', label: t('已完成') },
+  { value: 'archived', label: t('已归档') },
 ]
 
 const filtered = computed(() => {
@@ -108,7 +110,7 @@ function openEdit(p: Project) {
 
 async function save() {
   if (!form.name.trim()) {
-    formError.value = '请填写项目名称'
+    formError.value = t('请填写项目名称')
     return
   }
   saving.value = true
@@ -124,12 +126,12 @@ async function save() {
     if (editing.value) {
       const updated = await projectService.update(editing.value.id, payload)
       store.upsert(updated)
-      toast.success('项目已更新', updated.name)
+      toast.success(t('项目已更新'), updated.name)
       dialogOpen.value = false
     } else {
       const created = await projectService.create(payload)
       dialogOpen.value = false
-      toast.success('项目已创建', created.name)
+      toast.success(t('项目已创建'), created.name)
       await router.push(`/projects/${created.id}`)
     }
   } catch (err) {
@@ -144,11 +146,11 @@ async function confirmDelete() {
   deleting.value = true
   try {
     await projectService.remove(deleteTarget.value.id)
-    toast.success('项目已删除', deleteTarget.value.name)
+    toast.success(t('项目已删除'), deleteTarget.value.name)
     deleteTarget.value = null
     await store.reload()
   } catch (err) {
-    toast.error('删除项目失败', apiErrorMessage(err))
+    toast.error(t('删除项目失败'), apiErrorMessage(err))
   } finally {
     deleting.value = false
   }
@@ -164,28 +166,28 @@ useLiveRefresh(() => store.reload(), { enabled: () => !dialogOpen.value && !savi
 <template>
   <div class="page">
     <PageHeader
-      title="项目"
-      subtitle="项目是知识管理的最高级组织单位。每个项目聚合对话、文档、知识、决策、任务与上下文快照。"
+      :title='t("项目")'
+      :subtitle='t("项目是知识管理的最高级组织单位。每个项目聚合对话、文档、知识、决策、任务与上下文快照。")'
     >
       <template #actions>
-        <BaseButton icon="refresh" :loading="store.loading" @click="store.reload()">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="store.loading" @click="store.reload()">{{ t("刷新") }}</BaseButton>
         <TimeOrderToggle />
-        <BaseButton variant="primary" icon="plus" @click="openCreate">新建项目</BaseButton>
+        <BaseButton variant="primary" icon="plus" @click="openCreate">{{ t("新建项目") }}</BaseButton>
       </template>
     </PageHeader>
 
     <div class="summary-strip">
       <div class="summary-item">
         <span class="summary-item__value">{{ store.items.length }}</span>
-        <span class="summary-item__label">项目总数</span>
+        <span class="summary-item__label">{{ t("项目总数") }}</span>
       </div>
       <div class="summary-item">
         <span class="summary-item__value">{{ activeCount }}</span>
-        <span class="summary-item__label">进行中</span>
+        <span class="summary-item__label">{{ t("进行中") }}</span>
       </div>
       <div class="summary-item">
         <span class="summary-item__value">{{ totalConversations }}</span>
-        <span class="summary-item__label">关联对话</span>
+        <span class="summary-item__label">{{ t("关联对话") }}</span>
       </div>
     </div>
 
@@ -193,37 +195,37 @@ useLiveRefresh(() => store.reload(), { enabled: () => !dialogOpen.value && !savi
 
     <div class="filter-bar">
       <div style="width: min(300px, 100%)">
-        <BaseInput v-model="search" icon="search" placeholder="搜索名称、描述、技术栈或标签…" />
+        <BaseInput v-model="search" icon="search" :placeholder='t("搜索名称、描述、技术栈或标签…")' />
       </div>
       <BaseSelect
         v-model="statusFilter"
         style="width: 150px"
-        :options="[{ value: '', label: '全部状态' }, ...statusOptions]"
+        :options="[{ value: '', label: t('全部状态') }, ...statusOptions]"
       />
       <div class="grow" />
-      <span class="muted" style="font-size: 11.5px">显示 {{ filtered.length }} / {{ store.items.length }}</span>
+      <span class="muted" style="font-size: 11.5px">{{ t("显示") }} {{ filtered.length }} / {{ store.items.length }}</span>
     </div>
 
     <div v-if="store.loading && !store.items.length" class="panel loading-panel">
-      <div class="loading-line"><span class="spinner" /> 正在加载项目…</div>
+      <div class="loading-line"><span class="spinner" /> {{ t("正在加载项目…") }}</div>
     </div>
 
     <EmptyState
       v-else-if="!store.items.length"
       icon="folder"
-      title="还没有项目"
-      description="创建项目后，可以让不同 AI 共享它的目标、架构、数据库设计、决策与历史上下文。"
+      :title='t("还没有项目")'
+      :description='t("创建项目后，可以让不同 AI 共享它的目标、架构、数据库设计、决策与历史上下文。")'
     >
-      <BaseButton variant="primary" icon="plus" @click="openCreate">创建第一个项目</BaseButton>
+      <BaseButton variant="primary" icon="plus" @click="openCreate">{{ t("创建第一个项目") }}</BaseButton>
     </EmptyState>
 
     <EmptyState
       v-else-if="!filtered.length"
       icon="search"
-      title="没有匹配的项目"
-      description="调整搜索关键词或状态筛选。"
+      :title='t("没有匹配的项目")'
+      :description='t("调整搜索关键词或状态筛选。")'
     >
-      <BaseButton icon="x" @click="search = ''; statusFilter = ''">清除筛选</BaseButton>
+      <BaseButton icon="x" @click="search = ''; statusFilter = ''">{{ t("清除筛选") }}</BaseButton>
     </EmptyState>
 
     <div v-else class="project-list">
@@ -247,7 +249,7 @@ useLiveRefresh(() => store.reload(), { enabled: () => !dialogOpen.value && !savi
           </div>
           <div class="project-card__subline">
             <p class="project-card__desc" :title="p.description || undefined">
-              {{ p.description || '暂无描述。进入项目后可补充背景、目标与约束。' }}
+              {{ p.description || t('暂无描述。进入项目后可补充背景、目标与约束。') }}
             </p>
             <div v-if="(p.tech_stack || []).length" class="project-card__stack">
               <span v-for="tech in (p.tech_stack || []).slice(0, 3)" :key="tech" class="chip chip--mono">{{ tech }}</span>
@@ -259,19 +261,19 @@ useLiveRefresh(() => store.reload(), { enabled: () => !dialogOpen.value && !savi
         <div class="project-card__stats">
           <span class="project-card__stat">
             <Icon name="message" :size="13" />
-            <span>{{ p.conversation_count ?? 0 }} 对话</span>
+            <span>{{ p.conversation_count ?? 0 }} {{ t("对话") }}</span>
           </span>
           <span class="project-card__stat">
             <Icon name="book" :size="13" />
-            <span>{{ p.knowledge_count ?? 0 }} 知识</span>
+            <span>{{ p.knowledge_count ?? 0 }} {{ t("知识") }}</span>
           </span>
         </div>
         <span class="project-card__time">{{ relativeTime(p.updated_at) }}</span>
         <div class="project-card__actions">
-          <button type="button" class="mini-btn" title="编辑项目" @click.stop="openEdit(p)">
+          <button type="button" class="mini-btn" :title='t("编辑项目")' @click.stop="openEdit(p)">
             <Icon name="edit" :size="14" />
           </button>
-          <button type="button" class="mini-btn mini-btn--danger" title="删除项目" @click.stop="deleteTarget = p">
+          <button type="button" class="mini-btn mini-btn--danger" :title='t("删除项目")' @click.stop="deleteTarget = p">
             <Icon name="trash" :size="14" />
           </button>
         </div>
@@ -281,47 +283,47 @@ useLiveRefresh(() => store.reload(), { enabled: () => !dialogOpen.value && !savi
 
     <BaseDialog
       v-model="dialogOpen"
-      :title="editing ? '编辑项目' : '新建项目'"
-      :subtitle="editing ? '修改项目名称、状态与元数据' : '项目是知识、对话与上下文的归属单位'"
+      :title="editing ? t('编辑项目') : t('新建项目')"
+      :subtitle="editing ? t('修改项目名称、状态与元数据') : t('项目是知识、对话与上下文的归属单位')"
       size="md"
     >
       <div class="form-grid">
         <div class="field span-2">
-          <label class="field-label">项目名称 <span class="danger-text">*</span></label>
-          <BaseInput v-model="form.name" placeholder="例如：游戏服务器" :invalid="!!formError && !form.name.trim()" data-autofocus />
+          <label class="field-label">{{ t("项目名称") }} <span class="danger-text">*</span></label>
+          <BaseInput v-model="form.name" :placeholder='t("例如：游戏服务器")' :invalid="!!formError && !form.name.trim()" data-autofocus />
         </div>
         <div class="field span-2">
-          <label class="field-label">描述</label>
-          <BaseTextarea v-model="form.description" :rows="3" placeholder="项目目标、背景与范围…" />
+          <label class="field-label">{{ t("描述") }}</label>
+          <BaseTextarea v-model="form.description" :rows="3" :placeholder='t("项目目标、背景与范围…")' />
         </div>
         <div class="field">
-          <label class="field-label">状态</label>
+          <label class="field-label">{{ t("状态") }}</label>
           <BaseSelect v-model="form.status" :options="statusOptions" />
         </div>
         <div class="field">
-          <label class="field-label">技术栈</label>
-          <BaseInput v-model="form.tech_stack" placeholder="Go, MySQL, Redis（逗号分隔）" />
+          <label class="field-label">{{ t("技术栈") }}</label>
+          <BaseInput v-model="form.tech_stack" :placeholder='t("Go, MySQL, Redis（逗号分隔）")' />
         </div>
         <div class="field span-2">
-          <label class="field-label">标签</label>
-          <BaseInput v-model="form.tags" placeholder="game-server, backend（逗号分隔）" />
+          <label class="field-label">{{ t("标签") }}</label>
+          <BaseInput v-model="form.tags" :placeholder='t("game-server, backend（逗号分隔）")' />
         </div>
       </div>
       <div v-if="formError" class="field-error mt-12">{{ formError }}</div>
       <template #footer>
-        <BaseButton variant="ghost" :disabled="saving" @click="dialogOpen = false">取消</BaseButton>
+        <BaseButton variant="ghost" :disabled="saving" @click="dialogOpen = false">{{ t("取消") }}</BaseButton>
         <BaseButton variant="primary" :loading="saving" icon="save" @click="save">
-          {{ editing ? '保存修改' : '创建项目' }}
+          {{ editing ? t('保存修改') : t('创建项目') }}
         </BaseButton>
       </template>
     </BaseDialog>
 
     <ConfirmDialog
       :model-value="!!deleteTarget"
-      title="删除项目"
-      :message="`确定要删除项目「${deleteTarget?.name || ''}」吗？`"
-      detail="项目及其对话、知识、文档、任务、决策与快照会被软删除，数据库保留原始记录。此操作不会停止正在运行的本地服务。"
-      confirm-label="删除项目"
+      :title='t("删除项目")'
+      :message="t('确定要删除项目「{0}」吗？', deleteTarget?.name || '')"
+      :detail='t("项目及其对话、知识、文档、任务、决策与快照会被软删除，数据库保留原始记录。此操作不会停止正在运行的本地服务。")'
+      :confirm-label='t("删除项目")'
       danger
       :loading="deleting"
       @update:model-value="!$event && (deleteTarget = null)"

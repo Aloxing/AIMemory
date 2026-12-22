@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 
@@ -80,7 +82,7 @@ function widthValue(): string {
                 <h2 v-if="title">{{ title }}</h2>
                 <p v-if="subtitle">{{ subtitle }}</p>
               </div>
-              <button type="button" class="dialog-close" aria-label="关闭" @click="close">
+              <button type="button" class="dialog-close" :aria-label='t("关闭")' @click="close">
                 <Icon name="x" :size="15" />
               </button>
             </header>

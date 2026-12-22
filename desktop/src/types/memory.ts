@@ -3,8 +3,8 @@ import type { KnowledgeNode } from './knowledge'
 
 export type MemoryKind = 'knowledge' | 'conversation'
 
-/** A knowledge node or conversation shown together in the memory inbox. */
-export interface MemoryInboxItem {
+/** A knowledge node or conversation shown together in the overview memory list. */
+export interface MemoryItem {
   key: string
   kind: MemoryKind
   id: string

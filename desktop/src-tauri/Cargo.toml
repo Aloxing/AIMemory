@@ -1,6 +1,6 @@
 [package]
 name = "aimemory-desktop"
-version = "1.0.0"
+version = "1.1.0"
 description = "AIMemory - cross-model memory and project context workspace"
 authors = ["AIMemory"]
 edition = "2021"

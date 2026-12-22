@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 
 const props = withDefaults(defineProps<{ option: any; height?: string; ariaLabel?: string }>(), {
   height: '240px',
-  ariaLabel: '数据图表',
+  ariaLabel: t('数据图表'),
 })
 
 const el = ref<HTMLDivElement | null>(null)

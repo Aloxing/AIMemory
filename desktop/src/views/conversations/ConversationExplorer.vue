@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, onActivated, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -24,7 +26,8 @@ import { runService } from '@/services/run.service'
 import { projectService } from '@/services/project.service'
 import { toolService } from '@/services/tool.service'
 import { apiErrorMessage } from '@/services/http'
-import { useAppStore } from '@/stores/app'
+import InspectorPanel from '@/components/layout/InspectorPanel.vue'
+import { useAppStore, type InspectorPayload } from '@/stores/app'
 import { useToastStore } from '@/stores/toast'
 import type { Conversation, Message, ModelRun, ToolCall } from '@/types/canonical'
 import type { Project } from '@/types/project'
@@ -58,38 +61,38 @@ const { timeOrder } = useTimeOrderPreference()
 const orderedConversations = useTimeOrder(conversations, (conversation) => conversation.updated_at)
 
 const conversationViewTabs = [
-  { key: 'project', label: '项目对话' },
-  { key: 'proxy', label: '模型代理' },
+  { key: 'project', label: t('项目对话') },
+  { key: 'proxy', label: t('模型代理') },
 ]
 const conversationView = computed(() => (isConversationRoute.value && route.query.view === 'proxy' ? 'proxy' : 'project'))
 const isProxyView = computed(() => conversationView.value === 'proxy')
 const pageSubtitle = computed(() => (isProxyView.value
-  ? '查看模型代理 API 自动记录的调用对话；与项目对话分开显示。'
-  : '查看项目关联与导入的普通对话；模型代理调用已独立到「模型代理」分类。'))
-const searchPlaceholder = computed(() => (isProxyView.value ? '搜索模型代理对话标题与消息…' : '搜索对话标题与消息…'))
+  ? t('查看模型代理 API 自动记录的调用对话；与项目对话分开显示。')
+  : t('查看项目关联与导入的普通对话；模型代理调用已独立到「模型代理」分类。')))
+const searchPlaceholder = computed(() => (isProxyView.value ? t('搜索模型代理对话标题与消息…') : t('搜索对话标题与消息…')))
 const listEmptyTitle = computed(() => {
-  if (searchQuery.value || projectFilter.value) return '没有匹配的对话'
-  return isProxyView.value ? '还没有模型代理对话' : '还没有对话'
+  if (searchQuery.value || projectFilter.value) return t('没有匹配的对话')
+  return isProxyView.value ? t('还没有模型代理对话') : t('还没有对话')
 })
 const listEmptyDescription = computed(() => {
-  if (searchQuery.value || projectFilter.value) return '调整搜索词或项目筛选。'
-  return isProxyView.value ? '通过 /v1/chat/completions 或 /v1/responses 调用后会自动记录在这里。' : '导入原始模型响应，或新建一条空白对话。'
+  if (searchQuery.value || projectFilter.value) return t('调整搜索词或项目筛选。')
+  return isProxyView.value ? t('通过 /v1/chat/completions 或 /v1/responses 调用后会自动记录在这里。') : t('导入原始模型响应，或新建一条空白对话。')
 })
-const emptyDetailTitle = computed(() => (isProxyView.value ? '模型代理调用会自动记录在这里' : '选择一个对话查看完整消息结构'))
+const emptyDetailTitle = computed(() => (isProxyView.value ? t('模型代理调用会自动记录在这里') : t('选择一个对话查看完整消息结构')))
 const emptyDetailDescription = computed(() => (isProxyView.value
-  ? '外部 AI 通过 /v1 调用模型后，每次调用会生成一条对话与模型运行；项目对话请切换到「项目对话」。'
-  : '左侧列表保留每个对话进入时的消息、运行和工具调用。导入原始 Provider 数据后，AIMemory 会将其转换为统一数据模型，但绝不覆盖原始请求与响应。'))
+  ? t('外部 AI 通过 /v1 调用模型后，每次调用会生成一条对话与模型运行；项目对话请切换到「项目对话」。')
+  : t('左侧列表保留每个对话进入时的消息、运行和工具调用。导入原始 Provider 数据后，AIMemory 会将其转换为统一数据模型，但绝不覆盖原始请求与响应。')))
 
 const projectOptions = computed(() => [
-  { value: '', label: '全部项目' },
+  { value: '', label: t('全部项目') },
   ...projects.value.map((p) => ({ value: p.id, label: p.name })),
 ])
 const importProjectOptions = computed(() => [
-  { value: '', label: '不关联项目' },
+  { value: '', label: t('不关联项目') },
   ...projects.value.map((p) => ({ value: p.id, label: p.name })),
 ])
 const createProjectOptions = computed(() => [
-  { value: '', label: '不关联项目（稍后可移动）' },
+  { value: '', label: t('不关联项目（稍后可移动）') },
   ...projects.value.map((p) => ({ value: p.id, label: p.name })),
 ])
 
@@ -104,6 +107,8 @@ const toolCalls = ref<ToolCall[]>([])
 const detailLoading = ref(false)
 const detailError = ref('')
 const selectedMessage = ref<Message | null>(null)
+const modalInspector = ref<InspectorPayload | null>(null)
+const modalInspectorOpen = ref(false)
 const targetMessageId = ref('')
 const includeReasoningExport = ref(false)
 const exporting = ref(false)
@@ -162,6 +167,8 @@ onDeactivated(() => {
   modalConversationId.value = ''
   selectedMessage.value = null
   messageDeleteTarget.value = null
+  modalInspector.value = null
+  modalInspectorOpen.value = false
 })
 
 watch(timeOrder, () => {
@@ -241,6 +248,8 @@ function goToList() {
 function openConversationModal(id: string) {
   modalConversationId.value = id
   selectedMessage.value = null
+  modalInspector.value = null
+  modalInspectorOpen.value = false
   messageDeleteTarget.value = null
   inConversationQuery.value = ''
   targetMessageId.value = ''
@@ -251,6 +260,8 @@ function closeConversationModal() {
   const routeDriven = Boolean(routeConversationId.value)
   modalConversationId.value = ''
   selectedMessage.value = null
+  modalInspector.value = null
+  modalInspectorOpen.value = false
   messageDeleteTarget.value = null
   inConversationQuery.value = ''
   targetMessageId.value = ''
@@ -264,7 +275,7 @@ function closeConversationModal() {
   runs.value = []
   toolCalls.value = []
   detailError.value = ''
-  if (route.path === '/conversations') app.setTabTitle(route.path, '对话')
+  if (route.path === '/conversations') app.setTabTitle(route.path, t('对话'))
 }
 
 function isProxyConversation(conv: Conversation | null) {
@@ -275,13 +286,13 @@ function proxyApiKeyLabel(conv: Conversation | null) {
   if (!conv) return ''
   const kind = conv.metadata?.api_key_kind
   const name = typeof conv.metadata?.api_key_name === 'string' ? conv.metadata.api_key_name.trim() : ''
-  if (kind === 'service' || name === 'local-service') return '本地服务令牌'
-  return name || '未记录 API Key'
+  if (kind === 'service' || name === 'local-service') return t('本地服务令牌')
+  return name || t('未记录 API Key')
 }
 
 function proxyApiKeyTitle(conv: Conversation | null) {
   const id = conv?.metadata?.api_key_id
-  return `调用方 API Key：${proxyApiKeyLabel(conv)}${id ? `（${id}）` : ''}`
+  return t('调用方 API Key：{0}{1}', proxyApiKeyLabel(conv), id ? `（${id}）` : '')
 }
 
 function syncConversationView(conv: Conversation | null) {
@@ -318,7 +329,7 @@ async function loadDetail(id: string) {
     } else {
       targetMessageId.value = ''
     }
-    app.setTabTitle(route.path, `对话 · ${conv.title}`)
+    app.setTabTitle(route.path, t('对话 · {0}', conv.title))
     setConversationInspector(conv)
     timelineKey.value += 1
     if (targetMessageId.value && !messages.value.some((message) => message.id === targetMessageId.value)) {
@@ -357,57 +368,67 @@ async function loadOlderMessages() {
     messagesTotal.value = res.total ?? messagesTotal.value
     timelineKey.value += 1
   } catch (err) {
-    toast.error('加载更早消息失败', apiErrorMessage(err))
+    toast.error(t('加载更早消息失败'), apiErrorMessage(err))
   } finally {
     messagesLoadingOlder.value = false
   }
 }
 
 function setConversationInspector(conv: Conversation) {
-  app.setInspector({
+  modalInspector.value = {
     kind: 'Conversation',
     title: conv.title,
-    subtitle: `${conv.source_model || '未记录模型'} · ${conv.source_protocol || '—'}`,
+    subtitle: t('{0} · {1}', conv.source_model || '未记录模型', conv.source_protocol || '—'),
     properties: [
-      { label: 'ID', value: conv.id, mono: true },
-      { label: 'Project', value: conv.project_name || projectNameById.value.get(conv.project_id || '') || '未关联' },
-      { label: 'Messages', value: conv.message_count ?? messages.value.length },
-      { label: 'Runs', value: conv.run_count ?? runs.value.length },
-      { label: 'Status', value: conv.status, tone: conv.status === 'active' ? 'success' : 'muted' },
-      { label: 'Created', value: formatDateTime(conv.created_at) },
-      { label: 'Updated', value: formatDateTime(conv.updated_at) },
+      { label: t('ID'), value: conv.id, mono: true },
+      { label: t('Project'), value: conv.project_name || projectNameById.value.get(conv.project_id || '') || t('未关联') },
+      { label: t('Messages'), value: conv.message_count ?? messages.value.length },
+      { label: t('Runs'), value: conv.run_count ?? runs.value.length },
+      { label: t('Status'), value: conv.status === 'active' ? t('活跃') : t('已归档'), tone: conv.status === 'active' ? 'success' : 'muted' },
+      { label: t('Created'), value: formatDateTime(conv.created_at) },
+      { label: t('Updated'), value: formatDateTime(conv.updated_at) },
     ],
     raw: conv,
-    rawLabel: 'Conversation JSON',
-  })
+    rawLabel: t('Conversation JSON'),
+  }
+  modalInspectorOpen.value = true
+}
+
+function toggleConversationInspector() {
+  const conv = currentConversation.value
+  if (!conv) return
+  if (modalInspectorOpen.value && modalInspector.value?.kind === 'Conversation') {
+    modalInspectorOpen.value = false
+    return
+  }
+  setConversationInspector(conv)
 }
 
 function inspectMessage(msg: Message) {
   selectedMessage.value = msg
   const reasoningParts = (msg.content || []).filter((p) => p.type === 'reasoning' || p.type === 'reasoning_summary').length
   const preview = (msg.content || []).find((p) => p.type === 'text')?.text || ''
-  app.layout.inspectorVisible = true
-  app.persistLayout()
-  app.setInspector({
+  modalInspector.value = {
     kind: 'Message',
-    title: `${roleLabel(msg.role)} / ${channelLabel(msg.channel)} · #${msg.sequence}`,
-    subtitle: truncate(preview || '（无文本内容）', 120),
+    title: t('{0} / {1} · #{2}', roleLabel(msg.role), channelLabel(msg.channel), msg.sequence),
+    subtitle: truncate(preview || t('（无文本内容）'), 120),
     properties: [
-      { label: 'ID', value: msg.id, mono: true },
-      { label: 'Role', value: msg.role },
-      { label: 'Channel', value: msg.channel },
-      { label: 'Sequence', value: msg.sequence },
-      { label: 'Run', value: msg.run_id || '—', mono: true },
-      { label: 'Phase', value: String(msg.metadata?.phase || '—') },
-      { label: 'Reasoning parts', value: reasoningParts, tone: reasoningParts ? 'purple' : 'muted' },
-      { label: 'Content parts', value: (msg.content || []).length },
-      { label: 'Tool call IDs', value: msg.tool_call_ids?.join(', ') || '—', mono: true },
-      { label: 'Provider', value: msg.source?.protocol || '—' },
-      { label: 'Created', value: formatDateTime(msg.created_at, { seconds: true }) },
+      { label: t('ID'), value: msg.id, mono: true },
+      { label: t('Role'), value: roleLabel(msg.role) },
+      { label: t('Channel'), value: channelLabel(msg.channel) },
+      { label: t('Sequence'), value: msg.sequence },
+      { label: t('Run'), value: msg.run_id || '—', mono: true },
+      { label: t('Phase'), value: t(String(msg.metadata?.phase || '—')) },
+      { label: t('Reasoning parts'), value: reasoningParts, tone: reasoningParts ? 'purple' : 'muted' },
+      { label: t('Content parts'), value: (msg.content || []).length },
+      { label: t('Tool call IDs'), value: msg.tool_call_ids?.join(', ') || '—', mono: true },
+      { label: t('Provider'), value: msg.source?.protocol || '—' },
+      { label: t('Created'), value: formatDateTime(msg.created_at, { seconds: true }) },
     ],
     raw: msg,
-    rawLabel: 'Canonical Message JSON',
-  })
+    rawLabel: t('Canonical Message JSON'),
+  }
+  modalInspectorOpen.value = true
 }
 
 function selectConversation(id: string) {
@@ -467,9 +488,9 @@ async function exportConversation(format: 'json' | 'markdown') {
   exporting.value = true
   try {
     const name = await conversationService.exportFile(conv.id, format, includeReasoningExport.value)
-    if (name) toast.success('对话已导出', name)
+    if (name) toast.success(t('对话已导出'), name)
   } catch (err) {
-    toast.error('导出对话失败', apiErrorMessage(err))
+    toast.error(t('导出对话失败'), apiErrorMessage(err))
   } finally {
     exporting.value = false
   }
@@ -485,12 +506,12 @@ async function confirmDelete() {
   try {
     await conversationService.remove(conv.id)
     deleteOpen.value = false
-    toast.success('对话已删除', conv.title)
+    toast.success(t('对话已删除'), conv.title)
     const routeDriven = Boolean(routeConversationId.value)
     closeConversationModal()
     if (!routeDriven) await loadConversations()
   } catch (err) {
-    toast.error('删除对话失败', apiErrorMessage(err))
+    toast.error(t('删除对话失败'), apiErrorMessage(err))
   } finally {
     deleting.value = false
   }
@@ -503,18 +524,18 @@ const deletingMessage = ref(false)
 const messageDeleteLabel = computed(() => {
   const msg = messageDeleteTarget.value
   if (!msg) return ''
-  const preview = truncate(visibleMessageText(msg) || '（无文本内容）', 80)
+  const preview = truncate(visibleMessageText(msg) || t('（无文本内容）'), 80)
   return `#${msg.sequence} ${roleLabel(msg.role)} / ${channelLabel(msg.channel)}：${preview}`
 })
 
 function requestDeleteMessage(msg: Message) {
   const conv = currentConversation.value
   if (!conv?.project_id) {
-    toast.error('无法删除消息', '单条消息删除只支持已关联项目的对话')
+    toast.error(t('无法删除消息'), t('单条消息删除只支持已关联项目的对话'))
     return
   }
   if (msg.run_id) {
-    toast.error('Provider 导入消息受保护', '只能删除 AI 或手动追加的消息')
+    toast.error(t('Provider 导入消息受保护'), t('只能删除 AI 或手动追加的消息'))
     return
   }
   messageDeleteTarget.value = msg
@@ -537,10 +558,10 @@ async function confirmDeleteMessage() {
     }
     if (targetMessageId.value === msg.id) targetMessageId.value = ''
     messageDeleteTarget.value = null
-    toast.success('消息已删除', `#${msg.sequence}`)
+    toast.success(t('消息已删除'), `#${msg.sequence}`)
     await loadConversations()
   } catch (err) {
-    toast.error('删除消息失败', apiErrorMessage(err))
+    toast.error(t('删除消息失败'), apiErrorMessage(err))
   } finally {
     deletingMessage.value = false
   }
@@ -563,7 +584,7 @@ function openCreate() {
 
 async function createConversation() {
   if (!createForm.title.trim()) {
-    toast.error('请填写对话标题')
+    toast.error(t('请填写对话标题'))
     return
   }
   creating.value = true
@@ -572,12 +593,12 @@ async function createConversation() {
       title: createForm.title.trim(), project_id: createForm.project_id || '', status: 'active', tags: [],
     })
     createOpen.value = false
-    toast.success('对话已创建', conv.title)
+    toast.success(t('对话已创建'), conv.title)
     page.value = 1
     void loadConversations()
     openConversationModal(conv.id)
   } catch (err) {
-    toast.error('创建对话失败', apiErrorMessage(err))
+    toast.error(t('创建对话失败'), apiErrorMessage(err))
   } finally {
     creating.value = false
   }
@@ -593,14 +614,14 @@ const importInput = ref<HTMLInputElement | null>(null)
 const importForm = reactive({ title: '', project_id: '', format: 'auto', data: '' })
 
 const importFormats = [
-  { value: 'auto', label: '自动检测（推荐）' },
-  { value: 'openai_chat_completions', label: 'OpenAI Chat Completions' },
-  { value: 'openai_responses', label: 'OpenAI Responses' },
-  { value: 'anthropic_messages', label: 'Anthropic Messages' },
-  { value: 'deepseek_chat_completions', label: 'DeepSeek Chat Completions' },
-  { value: 'deepseek_responses', label: 'DeepSeek Responses' },
-  { value: 'openai_compatible', label: 'OpenAI Compatible' },
-  { value: 'custom', label: 'Custom Protocol（仅保留原始数据）' },
+  { value: 'auto', label: t('自动检测（推荐）') },
+  { value: 'openai_chat_completions', label: t('OpenAI Chat Completions') },
+  { value: 'openai_responses', label: t('OpenAI Responses') },
+  { value: 'anthropic_messages', label: t('Anthropic Messages') },
+  { value: 'deepseek_chat_completions', label: t('DeepSeek Chat Completions') },
+  { value: 'deepseek_responses', label: t('DeepSeek Responses') },
+  { value: 'openai_compatible', label: t('OpenAI Compatible') },
+  { value: 'custom', label: t('Custom Protocol（仅保留原始数据）') },
 ]
 
 function openImport(projectId = '') {
@@ -624,7 +645,7 @@ async function onImportFileSelected(event: Event) {
   input.value = ''
   if (!file) return
   if (file.size > 48 * 1024 * 1024) {
-    importError.value = '导入文件超过 48MB 限制。请在导入前裁剪原始 payload。'
+    importError.value = t('导入文件超过 48MB 限制。请在导入前裁剪原始 payload。')
     return
   }
   try {
@@ -635,20 +656,20 @@ async function onImportFileSelected(event: Event) {
     if (!importForm.title) importForm.title = file.name.replace(/\.[^.]+$/, '').slice(0, 80)
     importError.value = ''
   } catch (err) {
-    importError.value = `读取文件失败：${(err as Error).message}`
+    importError.value = t('读取文件失败：{0}', (err as Error).message)
   }
 }
 
 async function submitImport() {
   if (!importForm.data.trim()) {
-    importError.value = '请粘贴原始 JSON，或选择一个 JSON 文件。'
+    importError.value = t('请粘贴原始 JSON，或选择一个 JSON 文件。')
     return
   }
   let data: unknown
   try {
     data = JSON.parse(importForm.data)
   } catch (err) {
-    importError.value = `输入不是合法 JSON：${(err as Error).message}`
+    importError.value = t('输入不是合法 JSON：{0}', (err as Error).message)
     return
   }
   importing.value = true
@@ -660,9 +681,9 @@ async function submitImport() {
     importOpen.value = false
     const warnings = res.warnings || []
     if (warnings.length) {
-      toast.info('导入完成，存在规范化提示', warnings.join('；'))
+      toast.info(t('导入完成，存在规范化提示'), warnings.join('；'))
     } else {
-      toast.success('导入完成', res.conversation.title)
+      toast.success(t('导入完成'), res.conversation.title)
     }
     page.value = 1
     void loadConversations()
@@ -693,17 +714,17 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
 <template>
   <div class="page conv-page">
     <PageHeader
-      title="对话"
+      :title='t("对话")'
       :subtitle="pageSubtitle"
     >
       <template #actions>
-        <BaseButton icon="refresh" :loading="listLoading" @click="loadConversations">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="listLoading" @click="loadConversations">{{ t("刷新") }}</BaseButton>
         <TimeOrderToggle />
         <template v-if="!isProxyView">
-          <BaseButton icon="upload" @click="openImport(typeof route.query.project_id === 'string' ? route.query.project_id : '')">导入对话</BaseButton>
-          <BaseButton variant="primary" icon="plus" @click="openCreate">新建对话</BaseButton>
+          <BaseButton icon="upload" @click="openImport(typeof route.query.project_id === 'string' ? route.query.project_id : '')">{{ t("导入对话") }}</BaseButton>
+          <BaseButton variant="primary" icon="plus" @click="openCreate">{{ t("新建对话") }}</BaseButton>
         </template>
-        <BaseButton v-else variant="primary" icon="key" @click="router.push('/api?tab=proxy')">模型代理设置</BaseButton>
+        <BaseButton v-else variant="primary" icon="key" @click="router.push('/api?tab=proxy')">{{ t("模型代理设置") }}</BaseButton>
       </template>
     </PageHeader>
 
@@ -722,10 +743,10 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
           <div class="row-between">
             <div class="row gap-8">
               <Icon name="message" :size="15" class="muted" />
-              <strong>{{ isProxyView ? '模型代理对话' : '项目对话' }}</strong>
+              <strong>{{ isProxyView ? t('模型代理对话') : t('项目对话') }}</strong>
               <span class="count">{{ total }}</span>
             </div>
-            <span class="dim" style="font-size: 10.5px">按更新时间{{ timeOrder === 'desc' ? '倒序' : '正序' }}</span>
+            <span class="dim" style="font-size: 10.5px">{{ t("按更新时间") }}{{ timeOrder === 'desc' ? t('倒序') : t('正序') }}</span>
           </div>
           <div class="conv-side__filters">
             <div class="conv-side__search">
@@ -741,7 +762,7 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
         </div>
         <div class="conv-side__list scroll-y">
           <div v-if="listError" class="side-error"><ErrorBanner :message="listError" @retry="loadConversations" inline /></div>
-          <div v-else-if="listLoading && !conversations.length" class="loading-line"><span class="spinner" /> 正在加载对话…</div>
+          <div v-else-if="listLoading && !conversations.length" class="loading-line"><span class="spinner" /> {{ t("正在加载对话…") }}</div>
           <EmptyState
             v-else-if="!conversations.length"
             :icon="isProxyView ? 'cpu' : 'message'"
@@ -763,7 +784,7 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
                 <span class="conv-item__time">{{ relativeTime(c.updated_at) }}</span>
               </div>
               <div class="conv-item__meta">
-                <span class="chip chip--mono" :title="c.source_protocol || ''">{{ c.source_model || c.source_protocol || '空白对话' }}</span>
+                <span class="chip chip--mono" :title="c.source_protocol || ''">{{ c.source_model || c.source_protocol || t('空白对话') }}</span>
                 <span
                   v-if="isProxyConversation(c)"
                   class="chip conv-item__key"
@@ -772,14 +793,14 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
                   <Icon name="key" :size="10" /> {{ proxyApiKeyLabel(c) }}
                 </span>
                 <span v-if="!isProxyConversation(c) || c.project_name" class="conv-item__project">
-                  <Icon name="folder" :size="11" /> {{ c.project_name || '未关联项目' }}
+                  <Icon name="folder" :size="11" /> {{ c.project_name || t('未关联项目') }}
                 </span>
               </div>
               <div class="conv-item__foot">
-                <span>{{ c.message_count ?? 0 }} 条消息</span>
+                <span>{{ c.message_count ?? 0 }} {{ t("条消息") }}</span>
                 <span>·</span>
-                <span>{{ c.run_count ?? 0 }} 次运行</span>
-                <span v-if="c.status === 'archived'" class="chip chip--muted">已归档</span>
+                <span>{{ c.run_count ?? 0 }} {{ t("次运行") }}</span>
+                <span v-if="c.status === 'archived'" class="chip chip--muted">{{ t("已归档") }}</span>
               </div>
             </button>
           </template>
@@ -790,8 +811,8 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
       <!-- Right detail -->
       <BaseDialog
         :model-value="!!selectedId"
-        title="对话详情"
-        subtitle="完整消息时间线、工具调用与运行记录"
+        :title='t("对话详情")'
+        :subtitle='t("完整消息时间线、工具调用与运行记录")'
         width="min(1240px, calc(100vw - 48px))"
         @update:model-value="!$event && closeConversationModal()"
       >
@@ -804,35 +825,35 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
           <h2>{{ emptyDetailTitle }}</h2>
           <p>{{ emptyDetailDescription }}</p>
           <div v-if="!isProxyView" class="row gap-8">
-            <BaseButton variant="primary" icon="upload" @click="openImport()">导入对话</BaseButton>
-            <BaseButton icon="plus" @click="openCreate">新建空白对话</BaseButton>
+            <BaseButton variant="primary" icon="upload" @click="openImport()">{{ t("导入对话") }}</BaseButton>
+            <BaseButton icon="plus" @click="openCreate">{{ t("新建空白对话") }}</BaseButton>
           </div>
           <div v-else class="row gap-8">
-            <BaseButton variant="primary" icon="key" @click="router.push('/api?tab=proxy')">打开模型代理设置</BaseButton>
+            <BaseButton variant="primary" icon="key" @click="router.push('/api?tab=proxy')">{{ t("打开模型代理设置") }}</BaseButton>
           </div>
           <div class="conv-empty__hints">
             <template v-if="isProxyView">
-              <span class="chip">Chat Completions</span>
-              <span class="chip">Responses</span>
-              <span class="chip">SSE 流式</span>
-              <span class="chip">usage / 推理记录</span>
+              <span class="chip">{{ t("Chat Completions") }}</span>
+              <span class="chip">{{ t("Responses") }}</span>
+              <span class="chip">{{ t("SSE 流式") }}</span>
+              <span class="chip">{{ t("usage / 推理记录") }}</span>
             </template>
             <template v-else>
-              <span class="chip">FTS5 全文检索</span>
-              <span class="chip">reasoning 默认折叠</span>
-              <span class="chip">Tool Call 生命周期</span>
-              <span class="chip">Raw payload 保留</span>
+              <span class="chip">{{ t("FTS5 全文检索") }}</span>
+              <span class="chip">{{ t("reasoning 默认折叠") }}</span>
+              <span class="chip">{{ t("Tool Call 生命周期") }}</span>
+              <span class="chip">{{ t("Raw payload 保留") }}</span>
             </template>
           </div>
         </div>
 
         <div v-else-if="detailLoading && !currentConversation" class="conv-center-loader">
-          <div class="loading-line"><span class="spinner" /> 正在加载对话…</div>
+          <div class="loading-line"><span class="spinner" /> {{ t("正在加载对话…") }}</div>
         </div>
 
         <div v-else-if="detailError" class="conv-center-loader">
           <ErrorBanner :message="detailError" @retry="loadDetail(selectedId)" />
-          <BaseButton icon="arrow-left" @click="closeConversationModal">返回对话列表</BaseButton>
+          <BaseButton icon="arrow-left" @click="closeConversationModal">{{ t("返回对话列表") }}</BaseButton>
         </div>
 
         <template v-else-if="currentConversation">
@@ -840,7 +861,7 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
             <div class="detail-head__main">
               <div class="row wrap gap-8">
                 <h2>{{ currentConversation.title }}</h2>
-                <BaseBadge :tone="currentConversation.status === 'active' ? 'success' : 'muted'" dot>{{ currentConversation.status === 'active' ? '活跃' : '已归档' }}</BaseBadge>
+                <BaseBadge :tone="currentConversation.status === 'active' ? 'success' : 'muted'" dot>{{ currentConversation.status === 'active' ? t('活跃') : t('已归档') }}</BaseBadge>
                 <button
                   v-if="currentConversation.project_id"
                   type="button"
@@ -860,14 +881,14 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
                   class="chip"
                   :title="proxyApiKeyTitle(currentConversation)"
                 >
-                  <Icon name="key" :size="11" /> API Key：{{ proxyApiKeyLabel(currentConversation) }}
+                  <Icon name="key" :size="11" /> {{ t("API Key：") }}{{ proxyApiKeyLabel(currentConversation) }}
                 </span>
                 <span class="dim">·</span>
-                <span>{{ messagesTotal }} 条消息{{ messagesTotal > messages.length ? `（已加载 ${messages.length}）` : '' }}</span>
+                <span>{{ messagesTotal }} {{ t("条消息") }}{{ messagesTotal > messages.length ? t('（已加载 {0}）', messages.length) : '' }}</span>
                 <span class="dim">·</span>
-                <span>{{ runs.length }} 次运行</span>
+                <span>{{ runs.length }} {{ t("次运行") }}</span>
                 <span class="dim">·</span>
-                <span :title="formatDateTime(currentConversation.created_at, { seconds: true })">创建于 {{ formatDateTime(currentConversation.created_at) }}</span>
+                <span :title="formatDateTime(currentConversation.created_at, { seconds: true })">{{ t("创建于") }} {{ formatDateTime(currentConversation.created_at) }}</span>
               </div>
               <div v-if="runs.length" class="run-strip">
                 <button
@@ -875,7 +896,7 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
                   :key="run.id"
                   type="button"
                   class="run-chip"
-                  :title="`打开 Model Run ${run.id}`"
+                  :title="t('打开 Model Run {0}', run.id)"
                   @click="openCurrentRun(run)"
                 >
                   <span class="dot" :class="`dot--${RUN_STATUS_TONE[run.status] === 'success' ? 'success' : RUN_STATUS_TONE[run.status] === 'danger' ? 'danger' : RUN_STATUS_TONE[run.status] === 'info' ? 'accent' : 'warning'}`" />
@@ -886,29 +907,35 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
               </div>
             </div>
             <div class="detail-head__actions">
-              <label class="check-row" title="导出时是否包含推理内容">
-                <BaseCheckbox v-model="includeReasoningExport" label="含推理" />
+              <BaseButton
+                size="sm"
+                icon="panel-right"
+                :active="modalInspectorOpen"
+                @click="toggleConversationInspector"
+              > {{ t("数据详情") }} </BaseButton>
+              <label class="check-row" :title='t("导出时是否包含推理内容")'>
+                <BaseCheckbox v-model="includeReasoningExport" :label='t("含推理")' />
               </label>
-              <BaseButton size="sm" icon="download" :loading="exporting" @click="exportConversation('json')">JSON</BaseButton>
-              <BaseButton size="sm" icon="download" :loading="exporting" @click="exportConversation('markdown')">Markdown</BaseButton>
-              <BaseButton size="sm" variant="danger" icon="trash" @click="deleteOpen = true">删除</BaseButton>
+              <BaseButton size="sm" icon="download" :loading="exporting" @click="exportConversation('json')">{{ t("JSON") }}</BaseButton>
+              <BaseButton size="sm" icon="download" :loading="exporting" @click="exportConversation('markdown')">{{ t("Markdown") }}</BaseButton>
+              <BaseButton size="sm" variant="danger" icon="trash" @click="deleteOpen = true">{{ t("删除") }}</BaseButton>
             </div>
           </header>
 
           <div class="message-tool">
             <div class="message-tool__left">
               <Icon name="list" :size="14" />
-              <span class="section-title">Message Timeline</span>
-              <span class="dim">· 点击消息右上角的 Inspector 图标查看 Canonical JSON</span>
-              <span v-if="canDeleteMessages" class="dim">· 消息右上角的删除图标仅对 AI/手动追加消息可用</span>
-              <span v-else class="dim">· 关联项目后可删除单条消息</span>
+              <span class="section-title">{{ t("消息时间线") }}</span>
+              <span class="dim">{{ t("· 点击消息右上角的面板图标在右侧查看规范化数据") }}</span>
+              <span v-if="canDeleteMessages" class="dim">{{ t("· 消息右上角的删除图标仅对 AI/手动追加消息可用") }}</span>
+              <span v-else class="dim">{{ t("· 关联项目后可删除单条消息") }}</span>
             </div>
             <div class="message-search">
               <BaseInput
                 v-model="inConversationQuery"
                 icon="search"
                 size="sm"
-                placeholder="在已加载消息中查找…"
+                :placeholder='t("在已加载消息中查找…")'
                 @enter="jumpToMatch(1)"
                 @update:model-value="inConversationIndex = -1"
               />
@@ -916,9 +943,9 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
                 <span class="message-search__count">
                   {{ inConversationMatches.length ? `${Math.max(inConversationIndex, 0) + 1}/${inConversationMatches.length}` : '0/0' }}
                 </span>
-                <button type="button" class="mini-btn" title="上一处" :disabled="!inConversationMatches.length" @click="jumpToMatch(-1)"><Icon name="chevron-up" :size="13" /></button>
-                <button type="button" class="mini-btn" title="下一处" :disabled="!inConversationMatches.length" @click="jumpToMatch(1)"><Icon name="chevron-down" :size="13" /></button>
-                <button type="button" class="mini-btn" title="清除查找" @click="clearMessageSearch"><Icon name="x" :size="13" /></button>
+                <button type="button" class="mini-btn" :title='t("上一处")' :disabled="!inConversationMatches.length" @click="jumpToMatch(-1)"><Icon name="chevron-up" :size="13" /></button>
+                <button type="button" class="mini-btn" :title='t("下一处")' :disabled="!inConversationMatches.length" @click="jumpToMatch(1)"><Icon name="chevron-down" :size="13" /></button>
+                <button type="button" class="mini-btn" :title='t("清除查找")' @click="clearMessageSearch"><Icon name="x" :size="13" /></button>
               </template>
             </div>
           </div>
@@ -941,60 +968,68 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
           </div>
         </template>
       </section>
+      <aside v-if="modalInspectorOpen && modalInspector" class="conv-inspector">
+        <InspectorPanel
+          :inspector="modalInspector"
+          :title='t("数据详情")'
+          :close-title='t("关闭数据详情")'
+          @close="modalInspectorOpen = false"
+        />
+      </aside>
       </div>
       </BaseDialog>
     </div>
 
     <!-- Create conversation -->
-    <BaseDialog v-model="createOpen" title="新建对话" subtitle="创建空白逻辑对话，用于手动添加消息或后续导入" size="sm">
+    <BaseDialog v-model="createOpen" :title='t("新建对话")' :subtitle='t("创建空白逻辑对话，用于手动添加消息或后续导入")' size="sm">
       <div class="col" style="gap: 12px">
         <div class="field">
-          <label class="field-label">标题 <span class="danger-text">*</span></label>
-          <BaseInput v-model="createForm.title" placeholder="对话标题" data-autofocus />
+          <label class="field-label">{{ t("标题") }} <span class="danger-text">*</span></label>
+          <BaseInput v-model="createForm.title" :placeholder='t("对话标题")' data-autofocus />
         </div>
         <div class="field">
-          <label class="field-label">关联项目</label>
+          <label class="field-label">{{ t("关联项目") }}</label>
           <BaseSelect v-model="createForm.project_id" :options="createProjectOptions" />
         </div>
       </div>
       <template #footer>
-        <BaseButton variant="ghost" :disabled="creating" @click="createOpen = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="creating" icon="plus" @click="createConversation">创建对话</BaseButton>
+        <BaseButton variant="ghost" :disabled="creating" @click="createOpen = false">{{ t("取消") }}</BaseButton>
+        <BaseButton variant="primary" :loading="creating" icon="plus" @click="createConversation">{{ t("创建对话") }}</BaseButton>
       </template>
     </BaseDialog>
 
     <!-- Import dialog -->
     <BaseDialog
       v-model="importOpen"
-      title="导入模型交互数据"
-      subtitle="原始 API 数据 → Raw Parser → Protocol Adapter → Canonical Schema → Storage"
+      :title='t("导入模型交互数据")'
+      :subtitle='t("原始 API 数据 → Raw Parser → Protocol Adapter → Canonical Schema → Storage")'
       size="xl"
     >
       <div class="import-grid">
         <div class="import-form">
           <div class="form-grid">
             <div class="field">
-              <label class="field-label">导入格式</label>
+              <label class="field-label">{{ t("导入格式") }}</label>
               <BaseSelect v-model="importForm.format" :options="importFormats" />
             </div>
             <div class="field">
-              <label class="field-label">关联项目</label>
+              <label class="field-label">{{ t("关联项目") }}</label>
               <BaseSelect v-model="importForm.project_id" :options="importProjectOptions" />
             </div>
             <div class="field span-2">
-              <label class="field-label">标题（可选，留空自动生成）</label>
-              <BaseInput v-model="importForm.title" placeholder="例如：用户分片方案讨论" />
+              <label class="field-label">{{ t("标题（可选，留空自动生成）") }}</label>
+              <BaseInput v-model="importForm.title" :placeholder='t("例如：用户分片方案讨论")' />
             </div>
             <div class="field span-2">
               <div class="row-between">
-                <label class="field-label">原始请求 / 响应 JSON <span class="danger-text">*</span></label>
+                <label class="field-label">{{ t("原始请求 / 响应 JSON") }} <span class="danger-text">*</span></label>
                 <div class="row gap-6">
                   <span v-if="importFileName" class="dim" style="font-size: 10.5px">{{ importFileName }}</span>
-                  <BaseButton size="sm" icon="upload" @click="triggerImportFile">选择文件</BaseButton>
+                  <BaseButton size="sm" icon="upload" @click="triggerImportFile">{{ t("选择文件") }}</BaseButton>
                   <input ref="importInput" type="file" accept=".json,application/json,text/plain" class="file-input" @change="onImportFileSelected" />
                 </div>
               </div>
-              <BaseTextarea v-model="importForm.data" mono :rows="13" placeholder='粘贴 {"request": {...}, "response": {...}}，或直接粘贴一个请求 / 响应 JSON。' />
+              <BaseTextarea v-model="importForm.data" mono :rows="13" :placeholder='t("粘贴 {\"request\": {...}, \"response\": {...}}，或直接粘贴一个请求 / 响应 JSON。")' />
             </div>
           </div>
           <div v-if="importError" class="callout callout--danger mt-12">
@@ -1003,35 +1038,35 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
           </div>
         </div>
         <aside class="import-help">
-          <div class="eyebrow">怎么组织数据？</div>
+          <div class="eyebrow">{{ t("怎么组织数据？") }}</div>
           <ul class="import-help__list">
-            <li><strong>完整调用</strong><span>推荐使用信封：<code>{ "request": {…}, "response": {…} }</code>，同时保留请求与响应。</span></li>
-            <li><strong>单个请求或响应</strong><span>只有请求时，缺少响应的运行会记为 pending；只有响应时也能被解析。</span></li>
-            <li><strong>自动识别</strong><span>根据 <code>messages</code> / <code>input</code> / <code>output</code> / <code>content</code>、model 名与显式 format 判断协议。</span></li>
-            <li><strong>不会丢失</strong><span>未知字段、未知内容块和原始 payload 都会保存为 raw_payload 与 raw 文件。</span></li>
+            <li><strong>{{ t("完整调用") }}</strong><span>{{ t("推荐使用信封：") }}<code>{ "request": {…}, "response": {…} }</code>{{ t("，同时保留请求与响应。") }}</span></li>
+            <li><strong>{{ t("单个请求或响应") }}</strong><span>{{ t("只有请求时，缺少响应的运行会记为 pending；只有响应时也能被解析。") }}</span></li>
+            <li><strong>{{ t("自动识别") }}</strong><span>{{ t("根据") }} <code>messages</code> / <code>input</code> / <code>output</code> / <code>content</code>{{ t("、model 名与显式 format 判断协议。") }}</span></li>
+            <li><strong>{{ t("不会丢失") }}</strong><span>{{ t("未知字段、未知内容块和原始 payload 都会保存为 raw_payload 与 raw 文件。") }}</span></li>
           </ul>
           <div class="callout callout--info mt-12">
             <Icon name="shield" :size="13" />
-            <span>导入的 <code>reasoning_content</code> / thinking / reasoning summary 会分开保存并默认折叠，不会被当作最终回答。没有返回的推理内容不会由 AIMemory 补写。</span>
+            <span>{{ t("导入的") }} <code>reasoning_content</code> {{ t("/ thinking / reasoning summary 会分开保存并默认折叠，不会被当作最终回答。没有返回的推理内容不会由 AIMemory 补写。") }}</span>
           </div>
           <div class="callout mt-8">
             <Icon name="info" :size="13" />
-            <span>单文件上限约 48MB。当前版本不解析原始 SSE 文本流；如信封中提供 <code>stream_events</code> 数组，会一并保存。</span>
+            <span>{{ t("单文件上限约 48MB。当前版本不解析原始 SSE 文本流；如信封中提供") }} <code>stream_events</code> {{ t("数组，会一并保存。") }}</span>
           </div>
         </aside>
       </div>
       <template #footer>
-        <BaseButton variant="ghost" :disabled="importing" @click="importOpen = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="importing" icon="upload" @click="submitImport">导入并标准化</BaseButton>
+        <BaseButton variant="ghost" :disabled="importing" @click="importOpen = false">{{ t("取消") }}</BaseButton>
+        <BaseButton variant="primary" :loading="importing" icon="upload" @click="submitImport">{{ t("导入并标准化") }}</BaseButton>
       </template>
     </BaseDialog>
 
     <ConfirmDialog
       :model-value="deleteOpen"
-      title="删除对话"
-      :message="`确定删除对话「${currentConversation?.title || ''}」吗？`"
-      detail="对话与消息将被软删除，FTS 索引同步移除；原始 runs、工具调用等记录仍保留在数据库中。"
-      confirm-label="删除对话"
+      :title='t("删除对话")'
+      :message="t('确定删除对话「{0}」吗？', currentConversation?.title || '')"
+      :detail='t("对话与消息将被软删除，FTS 索引同步移除；原始 runs、工具调用等记录仍保留在数据库中。")'
+      :confirm-label='t("删除对话")'
       danger
       :loading="deleting"
       @update:model-value="!$event && (deleteOpen = false)"
@@ -1040,10 +1075,10 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
 
     <ConfirmDialog
       :model-value="!!messageDeleteTarget"
-      title="删除消息"
-      :message="`确定删除消息「${messageDeleteLabel}」吗？`"
-      detail="消息将从对话中软删除并从全文检索移除；底层 run、工具调用与原始记录仍保留。Provider 导入消息不受此操作影响。"
-      confirm-label="删除消息"
+      :title='t("删除消息")'
+      :message="t('确定删除消息「{0}」吗？', messageDeleteLabel)"
+      :detail='t("消息将从对话中软删除并从全文检索移除；底层 run、工具调用与原始记录仍保留。Provider 导入消息不受此操作影响。")'
+      :confirm-label='t("删除消息")'
       danger
       :loading="deletingMessage"
       @update:model-value="!$event && (messageDeleteTarget = null)"
@@ -1255,6 +1290,24 @@ useLiveRefresh(refreshLive, { enabled: () => !listLoading.value && !detailLoadin
 
 .conversation-modal .conv-main {
   height: 100%;
+}
+
+.conv-inspector {
+  width: 320px;
+  flex-shrink: 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+
+@media (max-width: 1200px) {
+  .conv-inspector {
+    width: 280px;
+  }
 }
 
 .conv-empty {

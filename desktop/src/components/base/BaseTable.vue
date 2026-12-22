@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 export interface TableColumn {
   key: string
   label: string
@@ -17,7 +19,7 @@ withDefaults(
     clickable?: boolean
     maxHeight?: string
   }>(),
-  { rowKey: 'id', loading: false, emptyText: '暂无数据', clickable: false },
+  { rowKey: 'id', loading: false, emptyText: t('暂无数据'), clickable: false },
 )
 const emit = defineEmits<{ (e: 'row-click', row: any): void }>()
 
@@ -28,7 +30,7 @@ function keyOf(row: any, idx: number): string | number {
 
 <template>
   <div class="base-table">
-    <div v-if="loading" class="base-table__loading"><span class="spinner" /> 加载中…</div>
+    <div v-if="loading" class="base-table__loading"><span class="spinner" /> {{ t("加载中…") }}</div>
     <div v-else-if="!rows.length" class="table-empty">{{ emptyText }}</div>
     <div v-else class="scroll-x" :style="{ maxHeight: maxHeight || 'none' }">
       <table class="data-table">

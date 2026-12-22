@@ -1,68 +1,69 @@
+import { t } from '@/i18n'
 export const ROLE_LABELS: Record<string, string> = {
-  system: 'System',
-  developer: 'Developer',
-  user: 'User',
-  assistant: 'Assistant',
-  tool: 'Tool',
-  function_legacy: 'Function (legacy)',
-  custom: 'Custom',
+  system: t('System'),
+  developer: t('Developer'),
+  user: t('User'),
+  assistant: t('Assistant'),
+  tool: t('Tool'),
+  function_legacy: t('Function (legacy)'),
+  custom: t('Custom'),
 }
 
 export const CHANNEL_LABELS: Record<string, string> = {
-  analysis: 'Analysis',
-  final: 'Final',
-  commentary: 'Commentary',
-  summary: 'Summary',
-  justify: 'Justify',
-  confidence: 'Confidence',
-  complete: 'Complete',
-  notification: 'Notification',
-  delegate_summary: 'Delegate Summary',
-  juicepred: 'Juice Prediction',
-  custom: 'Custom',
+  analysis: t('Analysis'),
+  final: t('Final'),
+  commentary: t('Commentary'),
+  summary: t('Summary'),
+  justify: t('Justify'),
+  confidence: t('Confidence'),
+  complete: t('Complete'),
+  notification: t('Notification'),
+  delegate_summary: t('Delegate Summary'),
+  juicepred: t('Juice Prediction'),
+  custom: t('Custom'),
 }
 
 export const RUN_STATUS_LABELS: Record<string, string> = {
-  pending: '待处理',
-  running: '运行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
+  pending: t('待处理'),
+  running: t('运行中'),
+  completed: t('已完成'),
+  failed: t('失败'),
+  cancelled: t('已取消'),
 }
 
 export const TOOL_STATUS_LABELS: Record<string, string> = {
-  pending: 'Pending',
-  validated: 'Validated',
-  awaiting_approval: 'Awaiting approval',
-  running: 'Running',
-  success: 'Success',
-  failed: 'Failed',
-  timeout: 'Timeout',
-  cancelled: 'Cancelled',
+  pending: t('Pending'),
+  validated: t('Validated'),
+  awaiting_approval: t('Awaiting approval'),
+  running: t('Running'),
+  success: t('Success'),
+  failed: t('Failed'),
+  timeout: t('Timeout'),
+  cancelled: t('Cancelled'),
 }
 
 export const PART_TYPE_LABELS: Record<string, string> = {
-  text: '文本',
-  image: '图像',
-  audio: '音频',
-  video: '视频',
-  file: '文件',
-  json: 'JSON',
-  reasoning: '推理内容',
-  reasoning_summary: '推理摘要',
-  refusal: '拒绝',
-  tool_call: '工具调用',
-  tool_result: '工具结果',
-  citation: '引用',
-  untrusted_text: '不可信文本',
-  custom: '自定义',
+  text: t('文本'),
+  image: t('图像'),
+  audio: t('音频'),
+  video: t('视频'),
+  file: t('文件'),
+  json: t('JSON'),
+  reasoning: t('推理内容'),
+  reasoning_summary: t('推理摘要'),
+  refusal: t('拒绝'),
+  tool_call: t('工具调用'),
+  tool_result: t('工具结果'),
+  citation: t('引用'),
+  untrusted_text: t('不可信文本'),
+  custom: t('自定义'),
 }
 
 export const PROJECT_STATUS_LABELS: Record<string, string> = {
-  active: '进行中',
-  paused: '已暂停',
-  completed: '已完成',
-  archived: '已归档',
+  active: t('进行中'),
+  paused: t('已暂停'),
+  completed: t('已完成'),
+  archived: t('已归档'),
 }
 
 export const PROJECT_STATUS_TONE: Record<string, string> = {
@@ -73,11 +74,11 @@ export const PROJECT_STATUS_TONE: Record<string, string> = {
 }
 
 export const TASK_STATUS_LABELS: Record<string, string> = {
-  todo: '待办',
-  in_progress: '进行中',
-  blocked: '阻塞',
-  done: '已完成',
-  cancelled: '已取消',
+  todo: t('待办'),
+  in_progress: t('进行中'),
+  blocked: t('阻塞'),
+  done: t('已完成'),
+  cancelled: t('已取消'),
 }
 
 export const TASK_STATUS_TONE: Record<string, string> = {
@@ -89,10 +90,10 @@ export const TASK_STATUS_TONE: Record<string, string> = {
 }
 
 export const PRIORITY_LABELS: Record<string, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
-  urgent: '紧急',
+  low: t('低'),
+  medium: t('中'),
+  high: t('高'),
+  urgent: t('紧急'),
 }
 
 export const PRIORITY_TONE: Record<string, string> = {
@@ -103,10 +104,10 @@ export const PRIORITY_TONE: Record<string, string> = {
 }
 
 export const DECISION_STATUS_LABELS: Record<string, string> = {
-  proposed: '提议中',
-  accepted: '已采纳',
-  rejected: '已否决',
-  superseded: '已被替代',
+  proposed: t('提议中'),
+  accepted: t('已采纳'),
+  rejected: t('已否决'),
+  superseded: t('已被替代'),
 }
 
 export const DECISION_STATUS_TONE: Record<string, string> = {
@@ -142,9 +143,9 @@ export const CAPABILITY_STATUS_TONE: Record<string, string> = {
 }
 
 export const CAPABILITY_STATUS_LABELS: Record<string, string> = {
-  supported: '支持',
-  unsupported: '不支持',
-  unknown: '未知',
+  supported: t('支持'),
+  unsupported: t('不支持'),
+  unknown: t('未知'),
 }
 
 export const KNOWLEDGE_STATUS_TONE: Record<string, string> = {
@@ -166,9 +167,9 @@ export const PART_TONE: Record<string, string> = {
 }
 
 export const VISIBILITY_LABELS: Record<string, string> = {
-  normal: '正常显示',
-  collapsed: '折叠',
-  hidden: '默认隐藏',
+  normal: t('正常显示'),
+  collapsed: t('折叠'),
+  hidden: t('默认隐藏'),
 }
 
 export function channelLabel(channel: string): string {

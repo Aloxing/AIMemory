@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useShortcut } from '@/composables/useShortcut'
 import { useLiveDataSync } from '@/composables/useLiveDataSync'
@@ -12,11 +13,9 @@ import Statusbar from './Statusbar.vue'
 import GlobalSearchDialog from '@/components/common/GlobalSearchDialog.vue'
 
 const app = useAppStore()
-const route = useRoute()
 const dragging = ref<'sidebar' | 'inspector' | null>(null)
 
-const isInbox = computed(() => route.name === 'inbox')
-const showInspector = computed(() => !isInbox.value && app.layout.inspectorVisible)
+const showInspector = computed(() => app.layout.inspectorVisible)
 
 const gridStyle = computed(() => {
   const sidebar = `${app.sidebarWidth}px`
@@ -84,7 +83,7 @@ useShortcut('j', (event) => {
       <div
         v-if="!app.layout.sidebarCollapsed"
         class="resizer resizer--sidebar"
-        title="拖动调整侧栏宽度"
+        :title='t("拖动调整侧栏宽度")'
         @pointerdown="startResize('sidebar', $event)"
       />
     </div>
@@ -99,7 +98,7 @@ useShortcut('j', (event) => {
       </div>
     </main>
     <div v-if="showInspector" class="inspector-wrap">
-      <div class="resizer resizer--inspector" title="拖动调整 Inspector 宽度" @pointerdown="startResize('inspector', $event)" />
+      <div class="resizer resizer--inspector" :title='t("拖动调整 Inspector 宽度")' @pointerdown="startResize('inspector', $event)" />
       <Inspector />
     </div>
     <Statusbar />

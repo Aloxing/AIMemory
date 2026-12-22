@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -86,16 +88,16 @@ function tabCount(key: string): number | undefined {
 }
 
 const tabs = computed(() => [
-  { key: 'overview', label: 'Overview' },
-  { key: 'request', label: 'Request' },
-  { key: 'response', label: 'Response' },
-  { key: 'items', label: 'Items', count: tabCount('items') },
-  { key: 'messages', label: 'Messages', count: tabCount('messages') },
-  { key: 'reasoning', label: 'Reasoning', count: tabCount('reasoning') },
-  { key: 'tool-calls', label: 'Tool Calls', count: tabCount('tool-calls') },
-  { key: 'events', label: 'Stream Events', count: tabCount('events') },
-  { key: 'usage', label: 'Usage', count: tabCount('usage') },
-  { key: 'errors', label: 'Errors' },
+  { key: 'overview', label: t('Overview') },
+  { key: 'request', label: t('Request') },
+  { key: 'response', label: t('Response') },
+  { key: 'items', label: t('Items'), count: tabCount('items') },
+  { key: 'messages', label: t('Messages'), count: tabCount('messages') },
+  { key: 'reasoning', label: t('Reasoning'), count: tabCount('reasoning') },
+  { key: 'tool-calls', label: t('Tool Calls'), count: tabCount('tool-calls') },
+  { key: 'events', label: t('Stream Events'), count: tabCount('events') },
+  { key: 'usage', label: t('Usage'), count: tabCount('usage') },
+  { key: 'errors', label: t('Errors') },
 ])
 
 const callMap = computed<Record<string, ToolCall>>(() => {
@@ -105,27 +107,27 @@ const callMap = computed<Record<string, ToolCall>>(() => {
 })
 
 const reasoningConfig = computed(() => run.value?.reasoning_configuration || null)
-const callCountText = computed(() => `${toolCalls.value.length} 个 Tool Call`)
+const callCountText = computed(() => t('{0} 个 Tool Call', toolCalls.value.length))
 
 const overviewItems = computed(() => {
   const r = run.value
   if (!r) return []
   return [
-    { label: 'Run ID', value: r.id, mono: true },
-    { label: 'Status', value: RUN_STATUS_LABELS[r.status] || r.status, tone: r.status === 'completed' ? 'success' : r.status === 'failed' ? 'danger' : 'muted' },
-    { label: 'Provider', value: r.provider_name || r.provider_id || '—' },
-    { label: 'Model', value: r.model_name || r.model_id || '未登记模型' },
-    { label: 'Protocol', value: r.protocol || '—', mono: true },
-    { label: 'Conversation', value: r.conversation_title || r.conversation_id || '—' },
-    { label: 'Finish reason', value: r.finish_reason || '—', mono: true },
-    { label: 'Created', value: formatDateTime(r.created_at, { seconds: true }) },
-    { label: 'Completed', value: r.completed_at ? formatDateTime(r.completed_at, { seconds: true }) : '—' },
-    { label: 'Latency', value: formatDuration(r.latency_ms) },
-    { label: 'Input tokens', value: r.input_tokens === null ? '—' : formatNumber(r.input_tokens) },
-    { label: 'Output tokens', value: r.output_tokens === null ? '—' : formatNumber(r.output_tokens) },
-    { label: 'Reasoning tokens', value: r.reasoning_tokens === null ? '—' : formatNumber(r.reasoning_tokens) },
-    { label: 'Cached tokens', value: r.cached_tokens === null ? '—' : formatNumber(r.cached_tokens) },
-    { label: 'Total tokens', value: r.total_tokens === null ? '—' : formatNumber(r.total_tokens) },
+    { label: t('Run ID'), value: r.id, mono: true },
+    { label: t('Status'), value: RUN_STATUS_LABELS[r.status] || r.status, tone: r.status === 'completed' ? 'success' : r.status === 'failed' ? 'danger' : 'muted' },
+    { label: t('Provider'), value: r.provider_name || r.provider_id || '—' },
+    { label: t('Model'), value: r.model_name || r.model_id || t('未登记模型') },
+    { label: t('Protocol'), value: r.protocol || '—', mono: true },
+    { label: t('Conversation'), value: r.conversation_title || r.conversation_id || '—' },
+    { label: t('Finish reason'), value: r.finish_reason || '—', mono: true },
+    { label: t('Created'), value: formatDateTime(r.created_at, { seconds: true }) },
+    { label: t('Completed'), value: r.completed_at ? formatDateTime(r.completed_at, { seconds: true }) : '—' },
+    { label: t('Latency'), value: formatDuration(r.latency_ms) },
+    { label: t('Input tokens'), value: r.input_tokens === null ? '—' : formatNumber(r.input_tokens) },
+    { label: t('Output tokens'), value: r.output_tokens === null ? '—' : formatNumber(r.output_tokens) },
+    { label: t('Reasoning tokens'), value: r.reasoning_tokens === null ? '—' : formatNumber(r.reasoning_tokens) },
+    { label: t('Cached tokens'), value: r.cached_tokens === null ? '—' : formatNumber(r.cached_tokens) },
+    { label: t('Total tokens'), value: r.total_tokens === null ? '—' : formatNumber(r.total_tokens) },
   ]
 })
 
@@ -135,7 +137,7 @@ async function loadRun(showSpinner = true) {
   try {
     const r = await runService.get(String(route.params.id))
     run.value = r
-    app.setTabTitle(route.path, `运行 · ${r.model_name || r.protocol || r.id}`)
+    app.setTabTitle(route.path, t('运行 · {0}', r.model_name || r.protocol || r.id))
     setRunInspector(r)
     await loadTab(activeTab.value, false)
   } catch (err) {
@@ -149,17 +151,17 @@ function setRunInspector(r: ModelRun) {
   app.setInspector({
     kind: 'Model Run',
     title: r.model_name || r.protocol || 'Model Run',
-    subtitle: `${r.provider_name || r.provider_id || '—'} · ${r.protocol || '—'}`,
+    subtitle: t('{0} · {1}', r.provider_name || r.provider_id || '—', r.protocol || '—'),
     properties: [
-      { label: 'ID', value: r.id, mono: true },
-      { label: 'Status', value: RUN_STATUS_LABELS[r.status] || r.status, tone: r.status === 'completed' ? 'success' : r.status === 'failed' ? 'danger' : 'muted' },
-      { label: 'Total tokens', value: r.total_tokens === null ? '—' : formatNumber(r.total_tokens) },
-      { label: 'Reasoning', value: r.reasoning_configuration?.configured ? `${r.reasoning_configuration.mode} / ${r.reasoning_configuration.effort}` : '未显式配置' },
-      { label: 'Latency', value: formatDuration(r.latency_ms) },
-      { label: 'Finish reason', value: r.finish_reason || '—' },
+      { label: t('ID'), value: r.id, mono: true },
+      { label: t('Status'), value: RUN_STATUS_LABELS[r.status] || r.status, tone: r.status === 'completed' ? 'success' : r.status === 'failed' ? 'danger' : 'muted' },
+      { label: t('Total tokens'), value: r.total_tokens === null ? '—' : formatNumber(r.total_tokens) },
+      { label: t('Reasoning'), value: r.reasoning_configuration?.configured ? `${r.reasoning_configuration.mode} / ${r.reasoning_configuration.effort}` : t('未显式配置') },
+      { label: t('Latency'), value: formatDuration(r.latency_ms) },
+      { label: t('Finish reason'), value: r.finish_reason || '—' },
     ],
     raw: r,
-    rawLabel: 'Model Run JSON',
+    rawLabel: t('Model Run JSON'),
   })
 }
 
@@ -256,27 +258,27 @@ function inspectMessage(msg: Message) {
   app.persistLayout()
   app.setInspector({
     kind: 'Message',
-    title: `${roleLabel(msg.role)} / ${channelLabel(msg.channel)} · #${msg.sequence}`,
-    subtitle: (msg.content || []).find((p) => p.type === 'text')?.text?.slice(0, 120) || '（无文本内容）',
+    title: t('{0} / {1} · #{2}', roleLabel(msg.role), channelLabel(msg.channel), msg.sequence),
+    subtitle: (msg.content || []).find((p) => p.type === 'text')?.text?.slice(0, 120) || t('（无文本内容）'),
     properties: [
-      { label: 'ID', value: msg.id, mono: true },
-      { label: 'Role', value: msg.role },
-      { label: 'Channel', value: msg.channel },
-      { label: 'Phase', value: String(msg.metadata?.phase || '—') },
-      { label: 'Reasoning parts', value: reasoningCount, tone: reasoningCount ? 'purple' : 'muted' },
-      { label: 'Parts', value: (msg.content || []).length },
-      { label: 'Tool call IDs', value: msg.tool_call_ids?.join(', ') || '—', mono: true },
+      { label: t('ID'), value: msg.id, mono: true },
+      { label: t('Role'), value: msg.role },
+      { label: t('Channel'), value: msg.channel },
+      { label: t('Phase'), value: String(msg.metadata?.phase || '—') },
+      { label: t('Reasoning parts'), value: reasoningCount, tone: reasoningCount ? 'purple' : 'muted' },
+      { label: t('Parts'), value: (msg.content || []).length },
+      { label: t('Tool call IDs'), value: msg.tool_call_ids?.join(', ') || '—', mono: true },
     ],
     raw: msg,
-    rawLabel: 'Canonical Message JSON',
+    rawLabel: t('Canonical Message JSON'),
   })
 }
 
 function reasoningKindLabel(kind: string): string {
   switch (kind) {
-    case 'provider_content': return 'Provider 返回内容'
-    case 'summary': return '推理摘要'
-    case 'opaque_state': return '不透明状态'
+    case 'provider_content': return t('Provider 返回内容')
+    case 'summary': return t('推理摘要')
+    case 'opaque_state': return t('不透明状态')
     default: return kind
   }
 }
@@ -291,12 +293,12 @@ function reasoningConfigRows(): { label: string; value: string; tone?: any }[] {
   const cfg = reasoningConfig.value
   if (!cfg) return []
   return [
-    { label: 'Enabled', value: cfg.enabled ? 'true' : 'false', tone: cfg.enabled ? 'success' : 'muted' },
-    { label: 'Mode', value: `${REASONING_MODE_LABELS[cfg.mode] || cfg.mode} (${cfg.mode})` },
-    { label: 'Effort', value: `${REASONING_EFFORT_LABELS[cfg.effort] || cfg.effort} (${cfg.effort})` },
-    { label: 'Budget tokens', value: cfg.budget_tokens === null ? '—' : formatNumber(cfg.budget_tokens) },
-    { label: 'Summary', value: cfg.summary || 'none' },
-    { label: 'Visibility', value: cfg.visibility || 'provider_dependent' },
+    { label: t('Enabled'), value: cfg.enabled ? 'true' : 'false', tone: cfg.enabled ? 'success' : 'muted' },
+    { label: t('Mode'), value: `${REASONING_MODE_LABELS[cfg.mode] || cfg.mode} (${cfg.mode})` },
+    { label: t('Effort'), value: `${REASONING_EFFORT_LABELS[cfg.effort] || cfg.effort} (${cfg.effort})` },
+    { label: t('Budget tokens'), value: cfg.budget_tokens === null ? '—' : formatNumber(cfg.budget_tokens) },
+    { label: t('Summary'), value: cfg.summary || 'none' },
+    { label: t('Visibility'), value: cfg.visibility || 'provider_dependent' },
   ]
 }
 
@@ -324,22 +326,21 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
 <template>
   <div class="page">
     <button type="button" class="back-link" @click="router.push('/runs')">
-      <Icon name="arrow-left" :size="13" /> 模型运行
-    </button>
+      <Icon name="arrow-left" :size="13" /> {{ t("模型运行") }} </button>
 
     <div v-if="loading && !run" class="panel" style="padding: 28px">
-      <div class="loading-line"><span class="spinner" /> 正在加载模型运行…</div>
+      <div class="loading-line"><span class="spinner" /> {{ t("正在加载模型运行…") }}</div>
     </div>
 
     <template v-else>
       <PageHeader
         v-if="run"
-        :title="run.model_name || '未登记模型'"
+        :title="run.model_name || t('未登记模型')"
         :subtitle="`${run.provider_name || run.provider_id || '—'} / ${run.protocol || '—'} · ${run.id}`"
       >
         <template #actions>
-          <BaseButton v-if="run.conversation_id" icon="message" @click="openConversation">打开对话</BaseButton>
-          <BaseButton icon="refresh" :loading="loading" @click="refresh">刷新</BaseButton>
+          <BaseButton v-if="run.conversation_id" icon="message" @click="openConversation">{{ t("打开对话") }}</BaseButton>
+          <BaseButton icon="refresh" :loading="loading" @click="refresh">{{ t("刷新") }}</BaseButton>
         </template>
       </PageHeader>
       <ErrorBanner v-if="error" :message="error" @retry="loadRun()" />
@@ -348,10 +349,10 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
         <div class="run-meta">
           <BaseBadge :tone="(RUN_STATUS_TONE[run.status] as any) || 'muted'" dot>{{ RUN_STATUS_LABELS[run.status] || run.status }}</BaseBadge>
           <span v-if="run.protocol" class="chip chip--mono">{{ run.protocol }}</span>
-          <span v-if="run.finish_reason" class="chip">finish: {{ run.finish_reason }}</span>
-          <span class="chip chip--purple">{{ reasoningConfig?.configured ? `${REASONING_MODE_LABELS[reasoningConfig.mode] || reasoningConfig.mode} · ${REASONING_EFFORT_LABELS[reasoningConfig.effort] || reasoningConfig.effort}` : '未显式配置推理' }}</span>
+          <span v-if="run.finish_reason" class="chip">{{ t("finish:") }} {{ run.finish_reason }}</span>
+          <span class="chip chip--purple">{{ reasoningConfig?.configured ? `${REASONING_MODE_LABELS[reasoningConfig.mode] || reasoningConfig.mode} · ${REASONING_EFFORT_LABELS[reasoningConfig.effort] || reasoningConfig.effort}` : t('未显式配置推理') }}</span>
           <div class="grow" />
-          <CopyButton :text="run.id" label="复制 Run ID" tooltip="复制运行 ID" />
+          <CopyButton :text="run.id" :label='t("复制 Run ID")' :tooltip='t("复制运行 ID")' />
         </div>
 
         <div class="run-tabs">
@@ -362,15 +363,15 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
         <div v-if="activeTab === 'overview'" class="tab-body">
           <div class="overview-grid">
             <section class="panel">
-              <div class="panel-header"><span class="panel-title"><Icon name="play2" :size="14" /> 调用记录</span></div>
+              <div class="panel-header"><span class="panel-title"><Icon name="play2" :size="14" /> {{ t("调用记录") }}</span></div>
               <div class="panel-body">
                 <KeyValueViewer :items="overviewItems" />
               </div>
             </section>
             <section class="panel">
               <div class="panel-header">
-                <span class="panel-title"><Icon name="brain" :size="14" /> 推理配置</span>
-                <BaseBadge :tone="reasoningConfig?.configured ? 'purple' : 'muted'">{{ reasoningConfig?.configured ? '已显式配置' : '未显式配置' }}</BaseBadge>
+                <span class="panel-title"><Icon name="brain" :size="14" /> {{ t("推理配置") }}</span>
+                <BaseBadge :tone="reasoningConfig?.configured ? 'purple' : 'muted'">{{ reasoningConfig?.configured ? t('已显式配置') : t('未显式配置') }}</BaseBadge>
               </div>
               <div class="panel-body">
                 <div v-if="reasoningConfig" class="reasoning-config-box">
@@ -379,22 +380,22 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
                     <span class="cfg-row__value" :class="row.tone ? `${row.tone}-text` : ''">{{ row.value }}</span>
                   </div>
                   <details v-if="reasoningConfig.provider_state" class="mt-12">
-                    <summary class="details-summary">Provider reasoning state（原始请求字段）</summary>
+                    <summary class="details-summary">{{ t("Provider reasoning state（原始请求字段）") }}</summary>
                     <pre class="code-block mt-4">{{ prettyJson(JSON.parse(reasoningConfig.provider_state)) }}</pre>
                   </details>
                 </div>
                 <div v-if="!run.reasoning_configuration?.configured" class="callout callout--info mt-12">
                   <Icon name="info" :size="14" />
-                  <span>请求中没有显式 reasoning 配置。这既不代表开启，也不代表关闭；显示为供应商默认，且不能推断模型实际采用的推理程度。</span>
+                  <span>{{ t("请求中没有显式 reasoning 配置。这既不代表开启，也不代表关闭；显示为供应商默认，且不能推断模型实际采用的推理程度。") }}</span>
                 </div>
                 <div class="callout callout--warning mt-12">
                   <Icon name="alert" :size="14" />
-                  <span>配置与返回内容严格分离。即使配置为 high，也不代表模型返回了完整推理过程；Reasoning 标签页只展示 Provider 实际返回的内容。</span>
+                  <span>{{ t("配置与返回内容严格分离。即使配置为 high，也不代表模型返回了完整推理过程；Reasoning 标签页只展示 Provider 实际返回的内容。") }}</span>
                 </div>
               </div>
             </section>
             <section v-if="run.error" class="panel span-all error-panel">
-              <div class="panel-header"><span class="panel-title"><Icon name="alert" :size="14" class="danger-text" /> Error</span></div>
+              <div class="panel-header"><span class="panel-title"><Icon name="alert" :size="14" class="danger-text" /> {{ t("Error") }}</span></div>
               <div class="panel-body"><pre class="code-block">{{ run.error }}</pre></div>
             </section>
           </div>
@@ -404,27 +405,27 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
         <div v-else-if="activeTab === 'request'" class="tab-body">
           <div class="tab-toolbar">
             <div>
-              <div class="eyebrow">Request Payload</div>
-              <h2 class="tab-title">原始请求 vs 标准化请求</h2>
+              <div class="eyebrow">{{ t("Request Payload") }}</div>
+              <h2 class="tab-title">{{ t("原始请求 vs 标准化请求") }}</h2>
             </div>
             <div class="segmented">
-              <button type="button" :class="{ active: requestMode === 'diff' }" @click="requestMode = 'diff'">对比</button>
-              <button type="button" :class="{ active: requestMode === 'raw' }" @click="requestMode = 'raw'">原始请求</button>
-              <button type="button" :class="{ active: requestMode === 'normalized' }" @click="requestMode = 'normalized'">标准化请求</button>
+              <button type="button" :class="{ active: requestMode === 'diff' }" @click="requestMode = 'diff'">{{ t("对比") }}</button>
+              <button type="button" :class="{ active: requestMode === 'raw' }" @click="requestMode = 'raw'">{{ t("原始请求") }}</button>
+              <button type="button" :class="{ active: requestMode === 'normalized' }" @click="requestMode = 'normalized'">{{ t("标准化请求") }}</button>
             </div>
           </div>
           <div v-if="requestWarnings.length" class="callout callout--warning mb-12">
             <Icon name="alert" :size="14" />
-            <span>适配器提示：{{ requestWarnings.join('；') }}</span>
+            <span>{{ t("适配器提示：") }}{{ requestWarnings.join('；') }}</span>
           </div>
-          <div v-if="loadingTab === 'request'" class="loading-line"><span class="spinner" /> 加载请求记录…</div>
+          <div v-if="loadingTab === 'request'" class="loading-line"><span class="spinner" /> {{ t("加载请求记录…") }}</div>
           <div v-else-if="tabError && loadingTab === '' && !requestRecord" class="callout callout--danger mb-12"><Icon name="alert" :size="14" /><span>{{ tabError }}</span></div>
-          <DiffViewer v-if="requestMode === 'diff'" :left="rawRequest" :right="normalizedRequest" left-label="Raw Request" right-label="Normalized Request" />
+          <DiffViewer v-if="requestMode === 'diff'" :left="rawRequest" :right="normalizedRequest" :left-label="t('Raw Request')" :right-label="t('Normalized Request')" />
           <JsonViewer v-else-if="requestMode === 'raw'" :value="rawRequest" :default-depth="1" max-height="620px" />
           <JsonViewer v-else :value="normalizedRequest" :default-depth="1" max-height="620px" />
-          <div class="field-hint mt-8">原始请求不会被标准化结果覆盖。归一化后的消息与 items 由 Protocol Adapter 从原始数据生成。</div>
+          <div class="field-hint mt-8">{{ t("原始请求不会被标准化结果覆盖。归一化后的消息与 items 由 Protocol Adapter 从原始数据生成。") }}</div>
           <details class="mt-12">
-            <summary class="details-summary">查看 ModelRequest 数据库记录</summary>
+            <summary class="details-summary">{{ t("查看 ModelRequest 数据库记录") }}</summary>
             <JsonViewer :value="requestRecord || {}" :default-depth="1" max-height="360px" class="mt-8" />
           </details>
         </div>
@@ -433,34 +434,34 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
         <div v-else-if="activeTab === 'response'" class="tab-body">
           <div class="tab-toolbar">
             <div>
-              <div class="eyebrow">Response Payload</div>
-              <h2 class="tab-title">原始响应 vs 标准化响应</h2>
+              <div class="eyebrow">{{ t("Response Payload") }}</div>
+              <h2 class="tab-title">{{ t("原始响应 vs 标准化响应") }}</h2>
             </div>
             <div class="segmented">
-              <button type="button" :class="{ active: responseMode === 'diff' }" @click="responseMode = 'diff'">对比</button>
-              <button type="button" :class="{ active: responseMode === 'raw' }" @click="responseMode = 'raw'">原始响应</button>
-              <button type="button" :class="{ active: responseMode === 'normalized' }" @click="responseMode = 'normalized'">标准化响应</button>
+              <button type="button" :class="{ active: responseMode === 'diff' }" @click="responseMode = 'diff'">{{ t("对比") }}</button>
+              <button type="button" :class="{ active: responseMode === 'raw' }" @click="responseMode = 'raw'">{{ t("原始响应") }}</button>
+              <button type="button" :class="{ active: responseMode === 'normalized' }" @click="responseMode = 'normalized'">{{ t("标准化响应") }}</button>
             </div>
           </div>
           <div v-if="responseWarnings.length" class="callout callout--warning mb-12">
             <Icon name="alert" :size="14" />
-            <span>适配器提示：{{ responseWarnings.join('；') }}</span>
+            <span>{{ t("适配器提示：") }}{{ responseWarnings.join('；') }}</span>
           </div>
-          <DiffViewer v-if="responseMode === 'diff'" :left="rawResponse" :right="normalizedResponse" left-label="Raw Response" right-label="Normalized Response" />
+          <DiffViewer v-if="responseMode === 'diff'" :left="rawResponse" :right="normalizedResponse" :left-label="t('Raw Response')" :right-label="t('Normalized Response')" />
           <JsonViewer v-else-if="responseMode === 'raw'" :value="rawResponse" :default-depth="1" max-height="620px" />
           <JsonViewer v-else :value="normalizedResponse" :default-depth="1" max-height="620px" />
-          <div class="field-hint mt-8">Provider 返回的 usage、finish reason、原始未知字段都保留在 raw 文件中；标准化响应不会伪造缺失字段。</div>
+          <div class="field-hint mt-8">{{ t("Provider 返回的 usage、finish reason、原始未知字段都保留在 raw 文件中；标准化响应不会伪造缺失字段。") }}</div>
           <details class="mt-12">
-            <summary class="details-summary">查看 ModelResponse 数据库记录</summary>
+            <summary class="details-summary">{{ t("查看 ModelResponse 数据库记录") }}</summary>
             <JsonViewer :value="responseRecord || {}" :default-depth="1" max-height="360px" class="mt-8" />
           </details>
         </div>
 
         <!-- Items -->
         <div v-else-if="activeTab === 'items'" class="tab-body">
-          <div class="loading-line" v-if="loadingTab === 'items'"><span class="spinner" /> 加载 Canonical Items…</div>
+          <div class="loading-line" v-if="loadingTab === 'items'"><span class="spinner" /> {{ t("加载 Canonical Items…") }}</div>
           <ErrorBanner v-else-if="tabError" :message="tabError" @retry="tabCache.items = false; loadTab('items')" />
-          <div v-else-if="!items.length" class="panel"><EmptyState icon="list" title="没有 Canonical Items" description="该运行没有生成交互项目。自定义协议或只请求运行可能出现这种情况。" compact /></div>
+          <div v-else-if="!items.length" class="panel"><EmptyState icon="list" :title='t("没有 Canonical Items")' :description='t("该运行没有生成交互项目。自定义协议或只请求运行可能出现这种情况。")' compact /></div>
           <div v-else class="item-list">
             <details v-for="(item, idx) in items" :key="item.id" class="item-row panel" :open="idx < 2">
               <summary class="item-row__head">
@@ -470,15 +471,15 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
                 <span v-if="item.provider_type" class="chip chip--mono">{{ item.provider_type }}</span>
                 <span class="item-row__id mono">{{ item.id }}</span>
                 <span class="grow" />
-                <span class="item-row__provider">provider_type: {{ item.provider_type || '—' }}</span>
+                <span class="item-row__provider">{{ t("provider_type:") }} {{ item.provider_type || '—' }}</span>
               </summary>
               <div class="item-row__body">
                 <div class="item-col">
-                  <div class="eyebrow">payload</div>
+                  <div class="eyebrow">{{ t("payload") }}</div>
                   <JsonViewer :value="item.payload" :default-depth="1" max-height="280px" />
                 </div>
                 <div class="item-col">
-                  <div class="eyebrow">raw_payload</div>
+                  <div class="eyebrow">{{ t("raw_payload") }}</div>
                   <JsonViewer :value="item.raw_payload" :default-depth="1" max-height="280px" />
                 </div>
               </div>
@@ -488,7 +489,7 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
 
         <!-- Messages -->
         <div v-else-if="activeTab === 'messages'" class="tab-body tab-body--full">
-          <div class="loading-line" v-if="loadingTab === 'messages'"><span class="spinner" /> 加载运行消息…</div>
+          <div class="loading-line" v-if="loadingTab === 'messages'"><span class="spinner" /> {{ t("加载运行消息…") }}</div>
           <ErrorBanner v-else-if="tabError" :message="tabError" @retry="tabCache.messages = false; loadTab('messages')" />
           <MessageTimeline
             v-else
@@ -497,21 +498,21 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
             :calls="callMap"
             :selected-id="selectedMessage?.id || ''"
             :target-id="''"
-            empty-title="这次运行没有关联消息"
-            empty-description="运行仍然可能保存了原始请求/响应与流式事件。"
+            :empty-title='t("这次运行没有关联消息")'
+            :empty-description='t("运行仍然可能保存了原始请求/响应与流式事件。")'
             @select="inspectMessage"
           />
         </div>
 
         <!-- Reasoning -->
         <div v-else-if="activeTab === 'reasoning'" class="tab-body">
-          <div class="loading-line" v-if="loadingTab === 'reasoning'"><span class="spinner" /> 加载推理记录…</div>
+          <div class="loading-line" v-if="loadingTab === 'reasoning'"><span class="spinner" /> {{ t("加载推理记录…") }}</div>
           <ErrorBanner v-else-if="tabError" :message="tabError" @retry="tabCache.reasoning = false; loadTab('reasoning')" />
           <template v-else>
             <section class="panel mb-12">
               <div class="panel-header">
-                <span class="panel-title"><Icon name="brain" :size="14" /> Reasoning Configuration</span>
-                <BaseBadge :tone="reasoningConfig?.configured ? 'purple' : 'muted'">{{ reasoningConfig?.configured ? '来自请求配置' : '未显式配置' }}</BaseBadge>
+                <span class="panel-title"><Icon name="brain" :size="14" /> {{ t("Reasoning Configuration") }}</span>
+                <BaseBadge :tone="reasoningConfig?.configured ? 'purple' : 'muted'">{{ reasoningConfig?.configured ? t('来自请求配置') : t('未显式配置') }}</BaseBadge>
               </div>
               <div class="panel-body">
                 <div class="reasoning-config-box">
@@ -520,40 +521,40 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
                     <span class="cfg-row__value">{{ row.value }}</span>
                   </div>
                 </div>
-                <div v-if="!reasoningConfig?.configured" class="field-hint mt-8">请求未包含 reasoning 相关字段，因此配置状态为未显式配置。</div>
+                <div v-if="!reasoningConfig?.configured" class="field-hint mt-8">{{ t("请求未包含 reasoning 相关字段，因此配置状态为未显式配置。") }}</div>
               </div>
             </section>
 
             <div class="section-heading">
-              <h2>Provider Returned Content</h2>
-              <span class="meta">{{ reasoning.length }} 条记录 · 仅保存 Provider 实际返回的内容</span>
+              <h2>{{ t("Provider Returned Content") }}</h2>
+              <span class="meta">{{ reasoning.length }} {{ t("条记录 · 仅保存 Provider 实际返回的内容") }}</span>
             </div>
             <div v-if="!reasoning.length" class="panel">
-              <EmptyState icon="brain" title="模型未返回推理数据" description="这并不表示模型没有进行内部推理，只表示该 Provider 响应中没有返回可见的推理内容、摘要或不透明状态。" compact />
+              <EmptyState icon="brain" :title='t("模型未返回推理数据")' :description='t("这并不表示模型没有进行内部推理，只表示该 Provider 响应中没有返回可见的推理内容、摘要或不透明状态。")' compact />
             </div>
             <div v-else class="reasoning-records">
               <article v-for="rec in reasoning" :key="rec.id" class="reasoning-record panel">
                 <header class="reasoning-record__head">
                   <BaseBadge :tone="reasoningKindTone(rec.kind)" dot>{{ reasoningKindLabel(rec.kind) }}</BaseBadge>
-                  <span v-if="rec.metadata?.reasoning_kind" class="chip chip--mono">reasoning_kind: {{ rec.metadata.reasoning_kind }}</span>
+                  <span v-if="rec.metadata?.reasoning_kind" class="chip chip--mono">{{ t("reasoning_kind:") }} {{ rec.metadata.reasoning_kind }}</span>
                   <span v-if="rec.metadata?.phase" class="chip chip--muted">{{ rec.metadata.phase }}</span>
                   <span class="grow" />
-                  <span class="dim" style="font-size: 10.5px">{{ rec.message_id ? `message: ${rec.message_id.slice(0, 14)}…` : '未关联消息' }}</span>
+                  <span class="dim" style="font-size: 10.5px">{{ rec.message_id ? `message: ${rec.message_id.slice(0, 14)}…` : t('未关联消息') }}</span>
                 </header>
                 <div class="reasoning-record__body">
                   <div v-if="rec.kind === 'summary'" class="callout callout--warning mb-8">
                     <Icon name="alert" :size="13" />
-                    <span>这是供应商提供的推理摘要，不是完整推理过程，不能据此声称看到了模型的全部思考。</span>
+                    <span>{{ t("这是供应商提供的推理摘要，不是完整推理过程，不能据此声称看到了模型的全部思考。") }}</span>
                   </div>
                   <template v-if="rec.kind === 'opaque_state'">
                     <div class="callout callout--info">
                       <Icon name="shield" :size="13" />
-                      <span>不透明推理状态（如 encrypted_content / redacted_thinking / signature）按原样保留，供协议适配器回传，不展示为可读推理。</span>
+                      <span>{{ t("不透明推理状态（如 encrypted_content / redacted_thinking / signature）按原样保留，供协议适配器回传，不展示为可读推理。") }}</span>
                     </div>
                   </template>
-                  <MarkdownView v-else :source="rec.content || ''" empty-text="（Provider 返回空内容）" />
+                  <MarkdownView v-else :source="rec.content || ''" :empty-text="t('（Provider 返回空内容）')" />
                   <details class="mt-8">
-                    <summary class="details-summary">查看原始 payload 与 metadata</summary>
+                    <summary class="details-summary">{{ t("查看原始 payload 与 metadata") }}</summary>
                     <div class="reasoning-raw-grid mt-8">
                       <JsonViewer :value="rec.raw_payload" :default-depth="1" max-height="240px" />
                       <JsonViewer :value="rec.metadata" :default-depth="1" max-height="240px" />
@@ -567,13 +568,13 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
 
         <!-- Tool calls -->
         <div v-else-if="activeTab === 'tool-calls'" class="tab-body">
-          <div class="loading-line" v-if="loadingTab === 'tool-calls'"><span class="spinner" /> 加载工具调用…</div>
+          <div class="loading-line" v-if="loadingTab === 'tool-calls'"><span class="spinner" /> {{ t("加载工具调用…") }}</div>
           <ErrorBanner v-else-if="tabError" :message="tabError" @retry="tabCache['tool-calls'] = false; loadTab('tool-calls')" />
-          <EmptyState v-else-if="!toolCalls.length" icon="wrench" title="没有工具调用" description="该 Model Run 未触发或被记录工具调用。" compact />
+          <EmptyState v-else-if="!toolCalls.length" icon="wrench" :title='t("没有工具调用")' :description='t("该 Model Run 未触发或被记录工具调用。")' compact />
           <template v-else>
             <div class="section-heading">
-              <h2>Tool Call Inspector</h2>
-              <span class="meta">{{ callCountText }} · 保留 call_id 与完整生命周期</span>
+              <h2>{{ t("Tool Call Inspector") }}</h2>
+              <span class="meta">{{ callCountText }} {{ t("· 保留 call_id 与完整生命周期") }}</span>
             </div>
             <div class="tool-call-stack">
               <ToolCallBlock v-for="call in toolCalls" :key="call.id" :call="call" />
@@ -583,9 +584,9 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
 
         <!-- Stream events -->
         <div v-else-if="activeTab === 'events'" class="tab-body">
-          <div class="loading-line" v-if="loadingTab === 'events'"><span class="spinner" /> 加载流式事件…</div>
+          <div class="loading-line" v-if="loadingTab === 'events'"><span class="spinner" /> {{ t("加载流式事件…") }}</div>
           <ErrorBanner v-else-if="tabError" :message="tabError" @retry="tabCache.events = false; loadTab('events')" />
-          <EmptyState v-else-if="!events.length" icon="terminal" title="没有 Stream Events" description="该运行未记录流式事件，或者 Provider 的响应是完整 JSON 而非流式输出。" compact />
+          <EmptyState v-else-if="!events.length" icon="terminal" :title='t("没有 Stream Events")' :description='t("该运行未记录流式事件，或者 Provider 的响应是完整 JSON 而非流式输出。")' compact />
           <div v-else class="event-list">
             <details v-for="ev in events" :key="ev.id" class="event-row panel">
               <summary class="event-row__head">
@@ -602,41 +603,41 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
             </details>
           </div>
           <div v-if="tabCache.events && eventsTotal > 0" class="row-between mt-8">
-            <span class="field-hint">共 {{ eventsTotal }} 条 · 当前第 {{ eventsPage }} 页</span>
+            <span class="field-hint">{{ t("共") }} {{ eventsTotal }} {{ t("条 · 当前第") }} {{ eventsPage }} {{ t("页") }}</span>
           </div>
           <BasePagination v-if="tabCache.events" :page="eventsPage" :total="eventsTotal" :page-size="eventsPageSize" @update:page="changeEventsPage" />
         </div>
 
         <!-- Usage -->
         <div v-else-if="activeTab === 'usage'" class="tab-body">
-          <div class="loading-line" v-if="loadingTab === 'usage'"><span class="spinner" /> 加载 Usage 记录…</div>
+          <div class="loading-line" v-if="loadingTab === 'usage'"><span class="spinner" /> {{ t("加载 Usage 记录…") }}</div>
           <ErrorBanner v-else-if="tabError" :message="tabError" @retry="tabCache.usage = false; loadTab('usage')" />
           <template v-else>
             <div class="token-cards">
-              <div class="token-card panel"><span class="kv__label">Input</span><strong>{{ run.input_tokens === null ? '—' : formatNumber(run.input_tokens) }}</strong></div>
-              <div class="token-card panel"><span class="kv__label">Output</span><strong>{{ run.output_tokens === null ? '—' : formatNumber(run.output_tokens) }}</strong></div>
-              <div class="token-card panel"><span class="kv__label">Reasoning</span><strong>{{ run.reasoning_tokens === null ? '—' : formatNumber(run.reasoning_tokens) }}</strong></div>
-              <div class="token-card panel"><span class="kv__label">Cached</span><strong>{{ run.cached_tokens === null ? '—' : formatNumber(run.cached_tokens) }}</strong></div>
-              <div class="token-card panel"><span class="kv__label">Total</span><strong>{{ run.total_tokens === null ? '—' : formatNumber(run.total_tokens) }}</strong></div>
+              <div class="token-card panel"><span class="kv__label">{{ t("Input") }}</span><strong>{{ run.input_tokens === null ? '—' : formatNumber(run.input_tokens) }}</strong></div>
+              <div class="token-card panel"><span class="kv__label">{{ t("Output") }}</span><strong>{{ run.output_tokens === null ? '—' : formatNumber(run.output_tokens) }}</strong></div>
+              <div class="token-card panel"><span class="kv__label">{{ t("Reasoning") }}</span><strong>{{ run.reasoning_tokens === null ? '—' : formatNumber(run.reasoning_tokens) }}</strong></div>
+              <div class="token-card panel"><span class="kv__label">{{ t("Cached") }}</span><strong>{{ run.cached_tokens === null ? '—' : formatNumber(run.cached_tokens) }}</strong></div>
+              <div class="token-card panel"><span class="kv__label">{{ t("Total") }}</span><strong>{{ run.total_tokens === null ? '—' : formatNumber(run.total_tokens) }}</strong></div>
             </div>
             <div class="callout callout--info mb-12">
               <Icon name="info" :size="14" />
-              <span>Token 字段允许为空。Provider 没有返回的字段保持 NULL，系统不会自动补算。不同协议的 cached/reasoning 口径可能不同，AIMemory 原样记录并保留原始 usage。</span>
+              <span>{{ t("Token 字段允许为空。Provider 没有返回的字段保持 NULL，系统不会自动补算。不同协议的 cached/reasoning 口径可能不同，AIMemory 原样记录并保留原始 usage。") }}</span>
             </div>
-            <EmptyState v-if="!usage.length" icon="sparkles" title="没有 Usage 记录" description="Provider 响应中未包含 usage 对象。" compact />
+            <EmptyState v-if="!usage.length" icon="sparkles" :title='t("没有 Usage 记录")' :description='t("Provider 响应中未包含 usage 对象。")' compact />
             <div v-else class="usage-list">
               <section v-for="u in usage" :key="u.id" class="panel usage-card">
-                <div class="panel-header"><span class="panel-title"><Icon name="database" :size="14" /> Usage Record</span></div>
+                <div class="panel-header"><span class="panel-title"><Icon name="database" :size="14" /> {{ t("Usage Record") }}</span></div>
                 <div class="panel-body">
                   <div class="usage-fields">
-                    <div><span class="kv__label">input</span><strong>{{ u.input_tokens === null ? '—' : formatNumber(u.input_tokens) }}</strong></div>
-                    <div><span class="kv__label">output</span><strong>{{ u.output_tokens === null ? '—' : formatNumber(u.output_tokens) }}</strong></div>
-                    <div><span class="kv__label">reasoning</span><strong>{{ u.reasoning_tokens === null ? '—' : formatNumber(u.reasoning_tokens) }}</strong></div>
-                    <div><span class="kv__label">cached</span><strong>{{ u.cached_tokens === null ? '—' : formatNumber(u.cached_tokens) }}</strong></div>
-                    <div><span class="kv__label">total</span><strong>{{ u.total_tokens === null ? '—' : formatNumber(u.total_tokens) }}</strong></div>
+                    <div><span class="kv__label">{{ t("input") }}</span><strong>{{ u.input_tokens === null ? '—' : formatNumber(u.input_tokens) }}</strong></div>
+                    <div><span class="kv__label">{{ t("output") }}</span><strong>{{ u.output_tokens === null ? '—' : formatNumber(u.output_tokens) }}</strong></div>
+                    <div><span class="kv__label">{{ t("reasoning") }}</span><strong>{{ u.reasoning_tokens === null ? '—' : formatNumber(u.reasoning_tokens) }}</strong></div>
+                    <div><span class="kv__label">{{ t("cached") }}</span><strong>{{ u.cached_tokens === null ? '—' : formatNumber(u.cached_tokens) }}</strong></div>
+                    <div><span class="kv__label">{{ t("total") }}</span><strong>{{ u.total_tokens === null ? '—' : formatNumber(u.total_tokens) }}</strong></div>
                   </div>
                   <details class="mt-12">
-                    <summary class="details-summary">原始 usage</summary>
+                    <summary class="details-summary">{{ t("原始 usage") }}</summary>
                     <JsonViewer :value="u.raw_payload" :default-depth="1" max-height="240px" class="mt-8" />
                   </details>
                 </div>
@@ -649,32 +650,32 @@ useLiveRefresh(() => refresh(), { enabled: () => !loading.value && !loadingTab.v
         <div v-else-if="activeTab === 'errors'" class="tab-body">
           <div v-if="run.error" class="callout callout--danger mb-12">
             <Icon name="alert" :size="14" />
-            <span><strong>Error：</strong>{{ run.error }}</span>
+            <span><strong>{{ t("Error：") }}</strong>{{ run.error }}</span>
           </div>
           <div v-if="requestWarnings.length || responseWarnings.length" class="callout callout--warning mb-12">
             <Icon name="alert" :size="14" />
             <div>
-              <div v-for="w in requestWarnings" :key="`req-${w}`">Request: {{ w }}</div>
-              <div v-for="w in responseWarnings" :key="`resp-${w}`">Response: {{ w }}</div>
+              <div v-for="w in requestWarnings" :key="`req-${w}`">{{ t("Request:") }} {{ w }}</div>
+              <div v-for="w in responseWarnings" :key="`resp-${w}`">{{ t("Response:") }} {{ w }}</div>
             </div>
           </div>
           <KeyValueViewer :items="[
-            { label: 'Status', value: RUN_STATUS_LABELS[run.status] || run.status, tone: run.status === 'failed' ? 'danger' : 'default' },
-            { label: 'Finish reason', value: run.finish_reason || '—', mono: true },
-            { label: 'Error', value: run.error || '无', tone: run.error ? 'danger' : 'muted' },
-            { label: 'Request warnings', value: requestWarnings.length },
-            { label: 'Response warnings', value: responseWarnings.length },
+            { label: t('Status'), value: RUN_STATUS_LABELS[run.status] || run.status, tone: run.status === 'failed' ? 'danger' : 'default' },
+            { label: t('Finish reason'), value: run.finish_reason || '—', mono: true },
+            { label: t('Error'), value: run.error || t('无'), tone: run.error ? 'danger' : 'muted' },
+            { label: t('Request warnings'), value: requestWarnings.length },
+            { label: t('Response warnings'), value: responseWarnings.length },
           ]" />
           <div v-if="!run.error && !requestWarnings.length && !responseWarnings.length" class="panel mt-12">
-            <EmptyState icon="check" title="没有错误或适配器警告" description="Run 成功完成，原始数据与标准化转换均未报告问题。" compact />
+            <EmptyState icon="check" :title='t("没有错误或适配器警告")' :description='t("Run 成功完成，原始数据与标准化转换均未报告问题。")' compact />
           </div>
           <div class="callout callout--info mt-12">
             <Icon name="info" :size="14" />
-            <span>模型代理调用使用同一导入管线记录请求、响应、usage、推理与 stream_events；网络重试和失败重试记录尚未实现。</span>
+            <span>{{ t("模型代理调用使用同一导入管线记录请求、响应、usage、推理与 stream_events；网络重试和失败重试记录尚未实现。") }}</span>
           </div>
         </div>
       </template>
-      <div v-else class="panel"><EmptyState icon="alert" title="无法加载运行记录" :description="error || '记录不存在或已被删除'" compact /></div>
+      <div v-else class="panel"><EmptyState icon="alert" :title='t("无法加载运行记录")' :description="error || t('记录不存在或已被删除')" compact /></div>
     </template>
   </div>
 </template>

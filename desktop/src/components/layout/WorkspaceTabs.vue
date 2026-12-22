@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '@/components/base/Icon.vue'
@@ -181,8 +183,8 @@ onBeforeUnmount(() => {
       type="button"
       class="workspace-tabs__back"
       :disabled="!canGoBack"
-      :title="canGoBack ? '返回上一页 (Alt+←)' : '没有可返回的页面'"
-      aria-label="返回上一页"
+      :title="canGoBack ? t('返回上一页 (Alt+←)') : t('没有可返回的页面')"
+      :aria-label='t("返回上一页")'
       @click="goBack"
     >
       <Icon name="arrow-left" :size="15" />
@@ -195,8 +197,8 @@ onBeforeUnmount(() => {
         :class="{ 'is-hidden': !canScrollLeft }"
         :disabled="!canScrollLeft"
         :aria-hidden="!canScrollLeft"
-        title="向左滚动标签"
-        aria-label="向左滚动标签"
+        :title='t("向左滚动标签")'
+        :aria-label='t("向左滚动标签")'
         @click="scrollTabs(-1)"
       >
         <Icon name="chevron-left" :size="13" />
@@ -205,7 +207,7 @@ onBeforeUnmount(() => {
         ref="scroller"
         class="workspace-tabs__scroll"
         role="tablist"
-        aria-label="工作区标签"
+        :aria-label='t("工作区标签")'
         @scroll="updateScrollState"
       >
         <button
@@ -227,7 +229,7 @@ onBeforeUnmount(() => {
             v-if="tab.closable"
             class="wtab__close"
             role="button"
-            aria-label="关闭标签"
+            :aria-label='t("关闭标签")'
             @click.stop="closeTab(tab.key)"
           >
             <Icon name="x" :size="11" />
@@ -240,21 +242,21 @@ onBeforeUnmount(() => {
         :class="{ 'is-hidden': !canScrollRight }"
         :disabled="!canScrollRight"
         :aria-hidden="!canScrollRight"
-        title="向右滚动标签"
-        aria-label="向右滚动标签"
+        :title='t("向右滚动标签")'
+        :aria-label='t("向右滚动标签")'
         @click="scrollTabs(1)"
       >
         <Icon name="chevron-right" :size="13" />
       </button>
     </div>
-    <span class="workspace-tabs__count">{{ app.tabs.length }} 个标签</span>
+    <span class="workspace-tabs__count">{{ app.tabs.length }} {{ t("个标签") }}</span>
     <Teleport to="body">
       <div
         v-if="tabMenu.open"
         ref="menuRef"
         class="tab-context-menu"
         role="menu"
-        aria-label="标签操作"
+        :aria-label='t("标签操作")'
         :style="{ left: `${tabMenu.x}px`, top: `${tabMenu.y}px` }"
         @contextmenu.prevent
         @pointerdown.stop
@@ -267,7 +269,7 @@ onBeforeUnmount(() => {
           @click="closeAllFromMenu"
         >
           <Icon name="trash" :size="14" />
-          <span>清空所有标签</span>
+          <span>{{ t("清空所有标签") }}</span>
         </button>
         <button
           type="button"
@@ -277,7 +279,7 @@ onBeforeUnmount(() => {
           @click="closeOthersFromMenu"
         >
           <Icon name="x" :size="14" />
-          <span>关闭其它标签</span>
+          <span>{{ t("关闭其它标签") }}</span>
         </button>
       </div>
     </Teleport>

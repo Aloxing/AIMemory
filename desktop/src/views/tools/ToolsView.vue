@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -52,11 +54,11 @@ const activeTab = computed({
 })
 
 const tabs = computed(() => [
-  { key: 'definitions', label: '工具定义', count: definitions.value.length },
-  { key: 'calls', label: 'Tool Calls', count: calls.value.length },
+  { key: 'definitions', label: t('工具定义'), count: definitions.value.length },
+  { key: 'calls', label: t('Tool Calls'), count: calls.value.length },
 ])
 
-const projectOptions = computed(() => [{ value: '', label: '全局工具（所有项目可用）' }, ...projects.value.map((p) => ({ value: p.id, label: p.name }))])
+const projectOptions = computed(() => [{ value: '', label: t('全局工具（所有项目可用）') }, ...projects.value.map((p) => ({ value: p.id, label: p.name }))])
 const projectNameById = computed(() => new Map(projects.value.map((p) => [p.id, p.name])))
 
 const filteredDefinitions = computed(() => {
@@ -66,7 +68,7 @@ const filteredDefinitions = computed(() => {
 const orderedDefinitions = useTimeOrder(filteredDefinitions, (definition) => definition.updated_at || definition.created_at)
 
 const statusOptions = computed(() => [
-  { value: '', label: '全部状态' },
+  { value: '', label: t('全部状态') },
   ...TOOL_LIFECYCLE.map((s) => ({ value: s, label: TOOL_STATUS_LABELS[s] || s })),
 ])
 
@@ -103,16 +105,16 @@ const callGroups = computed<CallGroup[]>(() => {
       byMessage.set(mk, (byMessage.get(mk) || 0) + 1)
     }
     const maxParallel = Math.max(1, ...byMessage.values())
-    let label = '未关联 Run 的工具调用'
+    let label = t('未关联 Run 的工具调用')
     let sub = ''
     if (key.startsWith('run:')) {
-      label = `Run ${key.slice(4)}`
+      label = t('Run {0}', key.slice(4))
       sub = list[0]?.conversation_id || ''
     } else if (key.startsWith('msg:')) {
-      label = `Message ${key.slice(4)}`
+      label = t('Message {0}', key.slice(4))
       sub = list[0]?.conversation_id || ''
     } else if (key.startsWith('conv:')) {
-      label = `Conversation ${key.slice(5)}`
+      label = t('Conversation {0}', key.slice(5))
       sub = key.slice(5)
     }
     out.push({ key, label, sub, calls: list, maxParallel })
@@ -154,17 +156,17 @@ function inspectDefinition(def: ToolDefinition) {
   app.setInspector({
     kind: 'Tool Definition',
     title: def.name,
-    subtitle: def.source === 'builtin' ? 'API / MCP 内置工具' : (def.project_id ? `项目：${projectNameById.value.get(def.project_id) || def.project_id}` : '全局自定义工具'),
+    subtitle: def.source === 'builtin' ? t('API / MCP 内置工具') : (def.project_id ? t('项目：{0}', projectNameById.value.get(def.project_id) || def.project_id) : t('全局自定义工具')),
     properties: [
-      { label: 'ID', value: def.id, mono: true },
-      { label: 'Source', value: def.source || 'custom' },
-      { label: 'Version', value: def.version },
-      { label: 'Enabled', value: def.enabled ? '是' : '否', tone: def.enabled ? 'success' : 'muted' },
-      { label: 'Project', value: def.project_id ? projectNameById.value.get(def.project_id) || def.project_id : '全局' },
-      { label: 'Updated', value: formatDateTime(def.updated_at) },
+      { label: t('ID'), value: def.id, mono: true },
+      { label: t('Source'), value: def.source || 'custom' },
+      { label: t('Version'), value: def.version },
+      { label: t('Enabled'), value: def.enabled ? t('是') : t('否'), tone: def.enabled ? 'success' : 'muted' },
+      { label: t('Project'), value: def.project_id ? projectNameById.value.get(def.project_id) || def.project_id : t('全局') },
+      { label: t('Updated'), value: formatDateTime(def.updated_at) },
     ],
     raw: def,
-    rawLabel: 'Tool Definition JSON',
+    rawLabel: t('Tool Definition JSON'),
   })
 }
 
@@ -191,7 +193,7 @@ function openCreateDef() {
 
 function openEditDef(def: ToolDefinition) {
   if (def.source === 'builtin') {
-    toast.info('内置 MCP 工具定义不可修改', '它由核心服务提供，并在启动时自动校验。')
+    toast.info(t('内置 MCP 工具定义不可修改'), t('它由核心服务提供，并在启动时自动校验。'))
     return
   }
   editingDef.value = def
@@ -207,7 +209,7 @@ function openEditDef(def: ToolDefinition) {
 
 async function saveDef() {
   if (!defForm.name.trim()) {
-    defError.value = '工具名称不能为空'
+    defError.value = t('工具名称不能为空')
     return
   }
   let schema: unknown
@@ -218,12 +220,12 @@ async function saveDef() {
     return
   }
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
-    defError.value = 'Input Schema 必须是 JSON 对象'
+    defError.value = t('Input Schema 必须是 JSON 对象')
     return
   }
   const version = Number(defForm.version)
   if (!Number.isFinite(version) || version < 1) {
-    defError.value = '版本号必须是正整数'
+    defError.value = t('版本号必须是正整数')
     return
   }
   defSaving.value = true
@@ -233,12 +235,12 @@ async function saveDef() {
       await toolService.updateDefinition(editingDef.value.id, {
         name: defForm.name.trim(), description: defForm.description, input_schema: schema, version: Math.round(version), enabled: defForm.enabled,
       })
-      toast.success('工具定义已更新', defForm.name.trim())
+      toast.success(t('工具定义已更新'), defForm.name.trim())
     } else {
       await toolService.createDefinition({
         project_id: defForm.project_id, name: defForm.name.trim(), description: defForm.description, input_schema: schema, version: Math.round(version), enabled: defForm.enabled,
       })
-      toast.success('自定义工具定义已创建', defForm.name.trim())
+      toast.success(t('自定义工具定义已创建'), defForm.name.trim())
     }
     defDialog.value = false
     await load(false)
@@ -260,11 +262,11 @@ async function confirmDelete() {
   deleting.value = true
   try {
     await toolService.removeDefinition(deleteTarget.value.id)
-    toast.success('工具定义已删除', deleteTarget.value.name)
+    toast.success(t('工具定义已删除'), deleteTarget.value.name)
     deleteTarget.value = null
     await load(false)
   } catch (err) {
-    toast.error('删除工具定义失败', apiErrorMessage(err))
+    toast.error(t('删除工具定义失败'), apiErrorMessage(err))
   } finally {
     deleting.value = false
   }
@@ -294,14 +296,14 @@ useLiveRefresh(() => load(false), {
 <template>
   <div class="page page--fit">
     <PageHeader
-      title="工具调用"
-      subtitle="Tool Definition、Tool Call、Tool Result 与执行日志分离保存。工具调用保留 call_id、参数 Schema、状态生命周期与关联消息，不绕过权限系统。"
+      :title='t("工具调用")'
+      :subtitle='t("Tool Definition、Tool Call、Tool Result 与执行日志分离保存。工具调用保留 call_id、参数 Schema、状态生命周期与关联消息，不绕过权限系统。")'
     >
       <template #actions>
-        <BaseButton icon="refresh" :loading="loading" @click="load()">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="loading" @click="load()">{{ t("刷新") }}</BaseButton>
         <TimeOrderToggle />
-        <BaseButton v-if="activeTab === 'definitions'" variant="primary" icon="plus" @click="openCreateDef">新建工具定义</BaseButton>
-        <BaseButton v-else icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">导入运行记录</BaseButton>
+        <BaseButton v-if="activeTab === 'definitions'" variant="primary" icon="plus" @click="openCreateDef">{{ t("新建工具定义") }}</BaseButton>
+        <BaseButton v-else icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">{{ t("导入运行记录") }}</BaseButton>
       </template>
     </PageHeader>
 
@@ -315,17 +317,17 @@ useLiveRefresh(() => load(false), {
     <template v-if="activeTab === 'definitions'">
       <div class="callout callout--info mb-12">
         <Icon name="info" :size="14" />
-        <span>内置 MCP 工具由 Go Core Service 提供，可通过 <code class="code-inline">POST /mcp</code> 调用，并遵循 API Key scope 与项目授权。自定义工具定义目前用于记录 Schema 与版本，模型工具执行器尚未实现。</span>
+        <span>{{ t("内置 MCP 工具由 Go Core Service 提供，可通过") }} <code class="code-inline">POST /mcp</code> {{ t("调用，并遵循 API Key scope 与项目授权。自定义工具定义目前用于记录 Schema 与版本，模型工具执行器尚未实现。") }}</span>
       </div>
       <div class="filter-bar">
         <div style="width: min(300px, 100%)">
-          <BaseInput v-model="defSearch" icon="search" placeholder="搜索工具名称、描述或来源…" />
+          <BaseInput v-model="defSearch" icon="search" :placeholder='t("搜索工具名称、描述或来源…")' />
         </div>
         <div class="grow" />
-        <span class="muted" style="font-size: 11.5px">内置 {{ definitions.filter((d) => d.source === 'builtin').length }} 个 · 自定义 {{ definitions.filter((d) => d.source !== 'builtin').length }} 个</span>
+        <span class="muted" style="font-size: 11.5px">{{ t("内置") }} {{ definitions.filter((d) => d.source === 'builtin').length }} {{ t("个 · 自定义") }} {{ definitions.filter((d) => d.source !== 'builtin').length }} {{ t("个") }}</span>
       </div>
-      <div v-if="loading && !definitions.length" class="panel" style="padding: 24px"><div class="loading-line"><span class="spinner" /> 正在加载工具定义…</div></div>
-      <EmptyState v-else-if="!filteredDefinitions.length" icon="wrench" title="没有匹配的工具定义" description="调整搜索关键词，或创建自定义工具定义。" compact />
+      <div v-if="loading && !definitions.length" class="panel" style="padding: 24px"><div class="loading-line"><span class="spinner" /> {{ t("正在加载工具定义…") }}</div></div>
+      <EmptyState v-else-if="!filteredDefinitions.length" icon="wrench" :title='t("没有匹配的工具定义")' :description='t("调整搜索关键词，或创建自定义工具定义。")' compact />
       <div v-else class="fit-region">
         <div class="definition-grid fit-list__body">
         <article v-for="def in orderedDefinitions" :key="def.id" class="definition-card panel">
@@ -334,21 +336,21 @@ useLiveRefresh(() => load(false), {
               <span class="definition-card__icon" :class="{ 'is-builtin': def.source === 'builtin' }"><Icon :name="def.source === 'builtin' ? 'shield' : 'wrench'" :size="15" /></span>
               <div class="min0">
                 <h3 class="mono truncate">{{ def.name }}</h3>
-                <div class="definition-card__sub">v{{ def.version }} · {{ def.source === 'builtin' ? '内置 MCP 工具' : (def.project_id ? (projectNameById.get(def.project_id) || '项目工具') : '全局自定义') }}</div>
+                <div class="definition-card__sub">{{ t("v") }}{{ def.version }} · {{ def.source === 'builtin' ? t('内置 MCP 工具') : (def.project_id ? (projectNameById.get(def.project_id) || t('项目工具')) : t('全局自定义')) }}</div>
               </div>
             </div>
-            <BaseBadge :tone="def.enabled ? 'success' : 'muted'" dot>{{ def.enabled ? '启用' : '停用' }}</BaseBadge>
+            <BaseBadge :tone="def.enabled ? 'success' : 'muted'" dot>{{ def.enabled ? t('启用') : t('停用') }}</BaseBadge>
           </div>
-          <p class="definition-card__desc">{{ def.description || '暂无描述' }}</p>
+          <p class="definition-card__desc">{{ def.description || t('暂无描述') }}</p>
           <div class="definition-card__schema">
-            <span class="mono">input_schema:</span>
+            <span class="mono">{{ t("input_schema:") }}</span>
             <code>{{ JSON.stringify(def.input_schema).slice(0, 110) }}{{ JSON.stringify(def.input_schema).length > 110 ? '…' : '' }}</code>
           </div>
           <div class="definition-card__foot">
-            <button type="button" class="link-btn" @click="inspectDefinition(def)"><Icon name="panel-right" :size="13" /> 在 Inspector 查看</button>
+            <button type="button" class="link-btn" @click="inspectDefinition(def)"><Icon name="panel-right" :size="13" /> {{ t("在 Inspector 查看") }}</button>
             <div class="row gap-4">
-              <BaseButton v-if="def.source !== 'builtin'" size="sm" icon="edit" @click="openEditDef(def)">编辑</BaseButton>
-              <button v-if="def.source !== 'builtin'" type="button" class="mini-btn mini-btn--danger" title="删除工具定义" @click="deleteTarget = def"><Icon name="trash" :size="14" /></button>
+              <BaseButton v-if="def.source !== 'builtin'" size="sm" icon="edit" @click="openEditDef(def)">{{ t("编辑") }}</BaseButton>
+              <button v-if="def.source !== 'builtin'" type="button" class="mini-btn mini-btn--danger" :title='t("删除工具定义")' @click="deleteTarget = def"><Icon name="trash" :size="14" /></button>
             </div>
           </div>
         </article>
@@ -359,30 +361,30 @@ useLiveRefresh(() => load(false), {
     <!-- Calls -->
     <template v-else>
       <div class="call-summary">
-        <div class="call-summary__item"><span class="dot dot--success" /><strong>{{ callsSummary.success }}</strong><span>成功</span></div>
-        <div class="call-summary__item"><span class="dot dot--danger" /><strong>{{ callsSummary.failed }}</strong><span>失败 / 超时</span></div>
-        <div class="call-summary__item"><span class="dot dot--warning" /><strong>{{ callsSummary.pending }}</strong><span>待处理 / 运行中</span></div>
+        <div class="call-summary__item"><span class="dot dot--success" /><strong>{{ callsSummary.success }}</strong><span>{{ t("成功") }}</span></div>
+        <div class="call-summary__item"><span class="dot dot--danger" /><strong>{{ callsSummary.failed }}</strong><span>{{ t("失败 / 超时") }}</span></div>
+        <div class="call-summary__item"><span class="dot dot--warning" /><strong>{{ callsSummary.pending }}</strong><span>{{ t("待处理 / 运行中") }}</span></div>
         <div class="grow" />
-        <span class="muted" style="font-size: 11.5px">按 Run 分组展示调用链；同一 Run 内共享同一消息的调用视为并行调用</span>
+        <span class="muted" style="font-size: 11.5px">{{ t("按 Run 分组展示调用链；同一 Run 内共享同一消息的调用视为并行调用") }}</span>
       </div>
       <div class="filter-bar">
         <div style="width: min(300px, 100%)">
-          <BaseInput v-model="callSearch" icon="search" placeholder="搜索 call_id、工具名或 ID…" />
+          <BaseInput v-model="callSearch" icon="search" :placeholder='t("搜索 call_id、工具名或 ID…")' />
         </div>
         <BaseSelect v-model="statusFilter" :options="statusOptions" style="width: 170px" />
         <div class="grow" />
-        <span class="muted" style="font-size: 11.5px">显示 {{ filteredCalls.length }} / {{ calls.length }} 个调用</span>
+        <span class="muted" style="font-size: 11.5px">{{ t("显示") }} {{ filteredCalls.length }} / {{ calls.length }} {{ t("个调用") }}</span>
       </div>
-      <div v-if="loading && !calls.length" class="panel" style="padding: 24px"><div class="loading-line"><span class="spinner" /> 正在加载工具调用…</div></div>
+      <div v-if="loading && !calls.length" class="panel" style="padding: 24px"><div class="loading-line"><span class="spinner" /> {{ t("正在加载工具调用…") }}</div></div>
       <EmptyState
         v-else-if="!calls.length"
         icon="wrench"
-        title="尚无工具调用记录"
-        description="导入包含 tool_calls / tool_use / function_call 的 Provider 响应后，系统会保存每次调用、结果与 call_id。"
+        :title='t("尚无工具调用记录")'
+        :description='t("导入包含 tool_calls / tool_use / function_call 的 Provider 响应后，系统会保存每次调用、结果与 call_id。")'
       >
-        <BaseButton variant="primary" icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">导入对话</BaseButton>
+        <BaseButton variant="primary" icon="upload" @click="router.push({ path: '/conversations', query: { import: '1' } })">{{ t("导入对话") }}</BaseButton>
       </EmptyState>
-      <EmptyState v-else-if="!callGroups.length" icon="search" title="没有匹配的工具调用" description="调整搜索或状态筛选。" compact />
+      <EmptyState v-else-if="!callGroups.length" icon="search" :title='t("没有匹配的工具调用")' :description='t("调整搜索或状态筛选。")' compact />
       <div v-else class="fit-region">
         <div class="call-groups fit-list__body">
         <section v-for="group in orderedCallGroups" :key="group.key" class="call-group panel">
@@ -392,17 +394,16 @@ useLiveRefresh(() => load(false), {
               <div class="min0">
                 <div class="row gap-6">
                   <strong class="mono call-group__label">{{ group.label }}</strong>
-                  <BaseBadge v-if="group.maxParallel > 1" tone="warning">并行调用 × {{ group.maxParallel }}</BaseBadge>
-                  <BaseBadge v-else tone="muted">顺序</BaseBadge>
+                  <BaseBadge v-if="group.maxParallel > 1" tone="warning">{{ t("并行调用 ×") }} {{ group.maxParallel }}</BaseBadge>
+                  <BaseBadge v-else tone="muted">{{ t("顺序") }}</BaseBadge>
                 </div>
                 <div class="call-group__sub">
-                  {{ group.sub || '无关联对话' }} · {{ group.calls.length }} 个调用
-                </div>
+                  {{ group.sub || t('无关联对话') }} · {{ group.calls.length }} {{ t("个调用") }} </div>
               </div>
             </div>
             <div class="row gap-4">
-              <BaseButton v-if="group.key.startsWith('run:')" size="sm" variant="ghost" @click="openRun(group.key.slice(4))">查看 Run</BaseButton>
-              <BaseButton v-if="group.sub" size="sm" variant="ghost" @click="openConversation(group.sub)">打开对话</BaseButton>
+              <BaseButton v-if="group.key.startsWith('run:')" size="sm" variant="ghost" @click="openRun(group.key.slice(4))">{{ t("查看 Run") }}</BaseButton>
+              <BaseButton v-if="group.sub" size="sm" variant="ghost" @click="openConversation(group.sub)">{{ t("打开对话") }}</BaseButton>
             </div>
           </header>
           <div class="call-chain">
@@ -411,7 +412,7 @@ useLiveRefresh(() => load(false), {
               <span class="chain-node__order mono">{{ idx + 1 }}</span>
               <span class="chain-node__name mono">{{ call.tool_name }}</span>
               <BaseBadge :tone="(TOOL_STATUS_TONE[call.status] as any) || 'muted'">{{ TOOL_STATUS_LABELS[call.status] || call.status }}</BaseBadge>
-              <span v-if="call.result" class="chain-node__result">result: {{ call.result.status }}</span>
+              <span v-if="call.result" class="chain-node__result">{{ t("result:") }} {{ call.result.status }}</span>
               <span class="chain-node__time">{{ formatDateTime(call.created_at) }}</span>
             </div>
           </div>
@@ -423,58 +424,58 @@ useLiveRefresh(() => load(false), {
       </div>
       <div class="callout callout--warning mt-12">
         <Icon name="alert" :size="14" />
-        <span>当前版本支持完整保存与查看工具调用生命周期（含导入的 Tool Call / Result / 执行日志），但尚未实现模型工具执行器与自动审批流程。MCP 工具的执行由独立 MCP Server 完成，并受 <code class="code-inline">tool:execute</code> / 对应业务 scope 控制。</span>
+        <span>{{ t("当前版本支持完整保存与查看工具调用生命周期（含导入的 Tool Call / Result / 执行日志），但尚未实现模型工具执行器与自动审批流程。MCP 工具的执行由独立 MCP Server 完成，并受") }} <code class="code-inline">tool:execute</code> {{ t("/ 对应业务 scope 控制。") }}</span>
       </div>
     </template>
 
     <BaseDialog
       v-model="defDialog"
-      :title="editingDef ? '编辑工具定义' : '新建工具定义'"
-      subtitle="Tool Definition 记录名称、描述、输入 JSON Schema 与版本"
+      :title="editingDef ? t('编辑工具定义') : t('新建工具定义')"
+      :subtitle='t("Tool Definition 记录名称、描述、输入 JSON Schema 与版本")'
       size="lg"
     >
       <div class="form-grid">
         <div class="field">
-          <label class="field-label">工具名称 <span class="danger-text">*</span></label>
-          <BaseInput v-model="defForm.name" mono placeholder="例如 get_release_notes" data-autofocus />
+          <label class="field-label">{{ t("工具名称") }} <span class="danger-text">*</span></label>
+          <BaseInput v-model="defForm.name" mono :placeholder='t("例如 get_release_notes")' data-autofocus />
         </div>
         <div class="field">
-          <label class="field-label">版本</label>
+          <label class="field-label">{{ t("版本") }}</label>
           <BaseInput v-model="defForm.version" type="number" min="1" />
         </div>
         <div v-if="!editingDef" class="field span-2">
-          <label class="field-label">适用范围</label>
+          <label class="field-label">{{ t("适用范围") }}</label>
           <BaseSelect v-model="defForm.project_id" :options="projectOptions" />
         </div>
         <div class="field span-2">
-          <label class="field-label">描述</label>
-          <BaseTextarea v-model="defForm.description" :rows="2" placeholder="这个工具做什么、何时使用、边界是什么" />
+          <label class="field-label">{{ t("描述") }}</label>
+          <BaseTextarea v-model="defForm.description" :rows="2" :placeholder='t("这个工具做什么、何时使用、边界是什么")' />
         </div>
         <div class="field span-2">
-          <label class="field-label">Input Schema（JSON Schema）</label>
+          <label class="field-label">{{ t("Input Schema（JSON Schema）") }}</label>
           <BaseTextarea v-model="defForm.schema" :rows="9" mono />
-          <div class="field-hint">必须为 JSON 对象；用于参数校验与向模型/外部 AI 描述工具输入。</div>
+          <div class="field-hint">{{ t("必须为 JSON 对象；用于参数校验与向模型/外部 AI 描述工具输入。") }}</div>
         </div>
         <div class="field span-2">
           <div class="row-between">
-            <label class="field-label">启用</label>
-            <BaseSwitch v-model="defForm.enabled" label="启用工具定义" />
+            <label class="field-label">{{ t("启用") }}</label>
+            <BaseSwitch v-model="defForm.enabled" :label='t("启用工具定义")' />
           </div>
         </div>
       </div>
       <div v-if="defError" class="callout callout--danger mt-12"><Icon name="alert" :size="14" /><span>{{ defError }}</span></div>
       <template #footer>
-        <BaseButton variant="ghost" :disabled="defSaving" @click="defDialog = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="defSaving" icon="save" @click="saveDef">{{ editingDef ? '保存修改' : '创建工具定义' }}</BaseButton>
+        <BaseButton variant="ghost" :disabled="defSaving" @click="defDialog = false">{{ t("取消") }}</BaseButton>
+        <BaseButton variant="primary" :loading="defSaving" icon="save" @click="saveDef">{{ editingDef ? t('保存修改') : t('创建工具定义') }}</BaseButton>
       </template>
     </BaseDialog>
 
     <ConfirmDialog
       :model-value="!!deleteTarget"
-      title="删除工具定义"
-      :message="`确定删除「${deleteTarget?.name || ''}」吗？`"
-      detail="删除只影响工具定义记录，不会删除已保存的历史 Tool Call 与 Tool Result。"
-      confirm-label="删除"
+      :title='t("删除工具定义")'
+      :message="t('确定删除「{0}」吗？', deleteTarget?.name || '')"
+      :detail='t("删除只影响工具定义记录，不会删除已保存的历史 Tool Call 与 Tool Result。")'
+      :confirm-label='t("删除")'
       danger
       :loading="deleting"
       @update:model-value="!$event && (deleteTarget = null)"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -13,11 +15,11 @@ useServiceStatus(15000)
 
 const status = computed(() => app.serviceStatus)
 const online = computed(() => Boolean(status.value) && !app.serviceError)
-const serviceLabel = computed(() => (online.value ? 'Core 在线' : 'Core 离线'))
+const serviceLabel = computed(() => (online.value ? t('Core 在线') : t('Core 离线')))
 const endpointLabel = computed(() => {
   const value = status.value
   if (!value) return '—'
-  return `${value.bind_loopback_only ? '仅本机 ' : ''}${value.host}:${value.port}`
+  return `${value.bind_loopback_only ? t('仅本机 ') : ''}${value.host}:${value.port}`
 })
 
 const brief = ref({
@@ -66,59 +68,59 @@ function go(path: string) {
 <template>
   <footer class="statusbar">
     <div class="statusbar__group">
-      <button type="button" class="status-item status-item--clickable" :title="app.serviceError || '刷新服务状态'" @click="app.refreshStatus()">
+      <button type="button" class="status-item status-item--clickable" :title="app.serviceError || t('刷新服务状态')" @click="app.refreshStatus()">
         <span class="dot" :class="online ? 'dot--success' : 'dot--danger'" />
         <span>{{ serviceLabel }}</span>
       </button>
       <span class="statusbar__sep" />
-      <span class="status-item" :title="status?.api_base_url || 'Core Service'">
+      <span class="status-item" :title="status?.api_base_url || t('Core Service')">
         <span class="statusbar__value mono">{{ endpointLabel }}</span>
       </span>
       <span class="statusbar__sep" />
       <span
         class="status-item"
-        :title="app.liveConnected ? '数据变更后当前页面会自动刷新' : '自动刷新连接中断，正在重试'"
+        :title="app.liveConnected ? t('数据变更后当前页面会自动刷新') : t('自动刷新连接中断，正在重试')"
       >
         <span class="dot" :class="app.liveConnected ? 'dot--success' : 'dot--warning'" />
-        <span>自动刷新</span>
+        <span>{{ t("自动刷新") }}</span>
       </span>
       <span class="statusbar__sep statusbar__optional" />
       <span class="status-item statusbar__optional" :title="status?.database_path || ''">
-        <span>SQLite</span>
-        <span class="statusbar__value mono">v{{ status?.schema_version ?? '—' }}</span>
+        <span>{{ t("SQLite") }}</span>
+        <span class="statusbar__value mono">{{ t("v") }}{{ status?.schema_version ?? '—' }}</span>
       </span>
       <span class="statusbar__sep statusbar__optional" />
       <span class="status-item statusbar__optional">
-        <span>存储</span>
+        <span>{{ t("存储") }}</span>
         <span class="statusbar__value">{{ formatBytes(status?.storage_bytes) }}</span>
       </span>
     </div>
     <div class="statusbar__group">
       <span v-if="app.serviceError" class="statusbar__error" :title="app.serviceError">{{ app.serviceError }}</span>
       <template v-else>
-        <button type="button" class="status-item status-item--clickable" title="查看 MCP 工具" @click="go('/api?tab=mcp')">
-          <span>MCP</span>
+        <button type="button" class="status-item status-item--clickable" :title='t("查看 MCP 工具")' @click="go('/api?tab=mcp')">
+          <span>{{ t("MCP") }}</span>
           <span class="statusbar__value">{{ brief.mcpTools ?? '—' }}</span>
-          <span>工具</span>
+          <span>{{ t("工具") }}</span>
         </button>
         <span class="statusbar__sep" />
-        <button type="button" class="status-item status-item--clickable" title="查看 API Keys" @click="go('/api?tab=keys')">
-          <span>有效 API Key</span>
+        <button type="button" class="status-item status-item--clickable" :title='t("查看 API Keys")' @click="go('/api?tab=keys')">
+          <span>{{ t("有效 API Key") }}</span>
           <span class="statusbar__value">{{ brief.apiKeys ?? '—' }}</span>
         </button>
         <span class="statusbar__sep" />
-        <button type="button" class="status-item status-item--clickable" title="查看模型运行" @click="go('/runs')">
-          <span>模型运行</span>
+        <button type="button" class="status-item status-item--clickable" :title='t("查看模型运行")' @click="go('/runs')">
+          <span>{{ t("模型运行") }}</span>
           <span class="statusbar__value">{{ brief.runs ?? '—' }}</span>
         </button>
         <span class="statusbar__sep" />
-        <button type="button" class="status-item status-item--clickable" title="查看工具调用" @click="go('/tools')">
-          <span>工具调用</span>
+        <button type="button" class="status-item status-item--clickable" :title='t("查看工具调用")' @click="go('/tools')">
+          <span>{{ t("工具调用") }}</span>
           <span class="statusbar__value">{{ brief.toolCalls ?? '—' }}</span>
         </button>
       </template>
       <span class="statusbar__sep" />
-      <span class="statusbar__value mono">AIMemory v{{ status?.version ?? '1.0.0' }}</span>
+        <span class="statusbar__value mono">{{ t("AIMemory v") }}{{ status?.version ?? '1.1.0' }}</span>
     </div>
   </footer>
 </template>

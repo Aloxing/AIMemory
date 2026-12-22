@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 
@@ -44,7 +46,7 @@ const selectedOption = computed(() =>
 const displayLabel = computed(() => {
   if (selectedOption.value) return selectedOption.value.label
   if (props.placeholder !== undefined) return props.placeholder
-  return '请选择'
+  return t('请选择')
 })
 
 const enabledOptions = computed(() =>
@@ -329,7 +331,7 @@ onDeactivated(() => {
           :style="menuStyle"
           @mousedown.prevent="noop"
         >
-          <div v-if="!options.length" class="select-menu__empty">暂无选项</div>
+          <div v-if="!options.length" class="select-menu__empty">{{ t("暂无选项") }}</div>
           <div
             v-for="(option, index) in options"
             :id="`${listboxId}-opt-${index}`"

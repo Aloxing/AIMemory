@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, ref } from 'vue'
 
 const props = withDefaults(
@@ -50,7 +52,7 @@ function toggle() {
         type="button"
         class="json-node__twisty"
         :aria-expanded="open"
-        :aria-label="open ? '折叠' : '展开'"
+        :aria-label="open ? t('折叠') : t('展开')"
         @click.stop="toggle"
       >
         <span :class="{ 'is-open': open }">▸</span>

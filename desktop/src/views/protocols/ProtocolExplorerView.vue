@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -32,15 +34,15 @@ const parameterSearch = ref('')
 const parameterClass = ref('')
 
 const sections = [
-  { key: 'roles', label: 'Roles', icon: 'shield', hint: '角色体系' },
-  { key: 'channels', label: 'Channels', icon: 'layers', hint: '通道体系' },
-  { key: 'content-parts', label: 'Content Parts', icon: 'braces', hint: '内容块' },
-  { key: 'canonical-items', label: 'Canonical Items', icon: 'list', hint: '统一项目流' },
-  { key: 'reasoning', label: 'Reasoning', icon: 'brain', hint: '思考模式' },
-  { key: 'tool-calls', label: 'Tool Calls', icon: 'wrench', hint: '工具调用' },
-  { key: 'parameters', label: 'Parameters', icon: 'terminal', hint: '参数体系' },
-  { key: 'multimodal', label: 'Multimodal', icon: 'sparkles', hint: '多模态' },
-  { key: 'adapters', label: 'Protocol Adapters', icon: 'globe', hint: '协议适配' },
+  { key: 'roles', label: t('Roles'), icon: 'shield', hint: t('角色体系') },
+  { key: 'channels', label: t('Channels'), icon: 'layers', hint: t('通道体系') },
+  { key: 'content-parts', label: t('Content Parts'), icon: 'braces', hint: t('内容块') },
+  { key: 'canonical-items', label: t('Canonical Items'), icon: 'list', hint: t('统一项目流') },
+  { key: 'reasoning', label: t('Reasoning'), icon: 'brain', hint: t('思考模式') },
+  { key: 'tool-calls', label: t('Tool Calls'), icon: 'wrench', hint: t('工具调用') },
+  { key: 'parameters', label: t('Parameters'), icon: 'terminal', hint: t('参数体系') },
+  { key: 'multimodal', label: t('Multimodal'), icon: 'sparkles', hint: t('多模态') },
+  { key: 'adapters', label: t('Protocol Adapters'), icon: 'globe', hint: t('协议适配') },
 ]
 
 const allowedSections = sections.map((s) => s.key)
@@ -58,12 +60,12 @@ const sectionStats = computed(() => {
   const reg = registry.value
   if (!reg) return []
   return [
-    { section: 'roles', label: 'Roles', value: reg.roles.length, icon: 'shield' },
-    { section: 'channels', label: 'Channels', value: reg.channels.length, icon: 'layers' },
-    { section: 'content-parts', label: 'Content Parts', value: reg.content_part_types.length, icon: 'braces' },
-    { section: 'canonical-items', label: 'Item Types', value: reg.item_types.length, icon: 'list' },
-    { section: 'parameters', label: 'Parameters', value: reg.parameters.length, icon: 'terminal' },
-    { section: 'adapters', label: 'Adapters', value: reg.adapters.length, icon: 'globe' },
+    { section: 'roles', label: t('Roles'), value: reg.roles.length, icon: 'shield' },
+    { section: 'channels', label: t('Channels'), value: reg.channels.length, icon: 'layers' },
+    { section: 'content-parts', label: t('Content Parts'), value: reg.content_part_types.length, icon: 'braces' },
+    { section: 'canonical-items', label: t('Item Types'), value: reg.item_types.length, icon: 'list' },
+    { section: 'parameters', label: t('Parameters'), value: reg.parameters.length, icon: 'terminal' },
+    { section: 'adapters', label: t('Adapters'), value: reg.adapters.length, icon: 'globe' },
   ]
 })
 
@@ -82,8 +84,8 @@ const selectedProtocol = computed(() => protocols.value.find((p) => p.id === sel
 const selectedAdapter = computed(() => registry.value?.adapters.find((a) => a.protocol === selectedProtocolId.value) || null)
 
 const classificationLabels: Record<string, string> = {
-  basic: '基础参数', message: '消息参数', sampling: '采样参数', output: '输出参数',
-  reasoning: '推理参数', tools: '工具参数', streaming: '流式参数', multimodal: '多模态参数', vendor: '供应商扩展',
+  basic: t('基础参数'), message: t('消息参数'), sampling: t('采样参数'), output: t('输出参数'),
+  reasoning: t('推理参数'), tools: t('工具参数'), streaming: t('流式参数'), multimodal: t('多模态参数'), vendor: t('供应商扩展'),
 }
 
 const parameterClasses = computed(() => Array.from(new Set((registry.value?.parameters || []).map((p) => p.classification))))
@@ -98,7 +100,7 @@ const filteredParameters = computed(() => {
 })
 
 const classOptions = computed(() => [
-  { value: '', label: '全部分类' },
+  { value: '', label: t('全部分类') },
   ...parameterClasses.value.map((c) => ({ value: c, label: classificationLabels[c] || c })),
 ])
 
@@ -123,7 +125,7 @@ function setSection(key: string) {
 }
 
 function toggleParamProtocol(p: ParameterDescriptor) {
-  if (p.protocols.includes('*')) return '全部协议'
+  if (p.protocols.includes('*')) return t('全部协议')
   return p.protocols.join(', ')
 }
 
@@ -136,9 +138,9 @@ const channelSaving = ref(false)
 const channelForm = reactive({ name: '', display_name: '', description: '', visibility: 'normal', sort_order: '100', raw: '' })
 
 const visibilityOptions = [
-  { value: 'normal', label: '正常显示' },
-  { value: 'collapsed', label: '折叠显示' },
-  { value: 'hidden', label: '默认隐藏' },
+  { value: 'normal', label: t('正常显示') },
+  { value: 'collapsed', label: t('折叠显示') },
+  { value: 'hidden', label: t('默认隐藏') },
 ]
 
 function openChannel(channel?: ChannelDefinition) {
@@ -154,11 +156,11 @@ function openChannel(channel?: ChannelDefinition) {
 
 async function saveChannel() {
   if (!channelForm.name.trim()) {
-    toast.error('通道名称不能为空')
+    toast.error(t('通道名称不能为空'))
     return
   }
   if (!channelForm.display_name.trim()) {
-    toast.error('显示名称不能为空')
+    toast.error(t('显示名称不能为空'))
     return
   }
   channelSaving.value = true
@@ -170,18 +172,18 @@ async function saveChannel() {
         visibility: channelForm.visibility, sort_order: Number(channelForm.sort_order) || 0,
         raw_provider_channels: raw,
       } as any)
-      toast.success('通道已更新', channelForm.display_name.trim())
+      toast.success(t('通道已更新'), channelForm.display_name.trim())
     } else {
       await protocolService.createChannel({
         name: channelForm.name.trim(), display_name: channelForm.display_name.trim(), description: channelForm.description,
         visibility: channelForm.visibility, sort_order: Number(channelForm.sort_order) || 0, raw_provider_channels: raw,
       })
-      toast.success('自定义通道已创建', channelForm.name.trim())
+      toast.success(t('自定义通道已创建'), channelForm.name.trim())
     }
     channelDialog.value = false
     await load(false)
   } catch (err) {
-    toast.error('保存通道失败', apiErrorMessage(err))
+    toast.error(t('保存通道失败'), apiErrorMessage(err))
   } finally {
     channelSaving.value = false
   }
@@ -189,22 +191,22 @@ async function saveChannel() {
 
 const toolStatusDescription = (status: string) => {
   const descriptions: Record<string, string> = {
-    pending: '等待校验或调度',
-    validated: '参数 Schema 校验通过',
-    awaiting_approval: '高风险操作，等待人工审批',
-    running: '正在执行',
-    success: '执行成功并保存结果',
-    failed: '执行失败',
-    timeout: '执行超时',
-    cancelled: '调用被取消',
+    pending: t('等待校验或调度'),
+    validated: t('参数 Schema 校验通过'),
+    awaiting_approval: t('高风险操作，等待人工审批'),
+    running: t('正在执行'),
+    success: t('执行成功并保存结果'),
+    failed: t('执行失败'),
+    timeout: t('执行超时'),
+    cancelled: t('调用被取消'),
   }
   return descriptions[status] || ''
 }
 
 function sectionTitle(): string {
   const map: Record<string, string> = {
-    roles: 'Role 体系', channels: 'Channel 通道体系', 'content-parts': 'Content Parts 内容块', 'canonical-items': 'Canonical Item Stream',
-    reasoning: '思考模式与推理配置', 'tool-calls': '工具调用与生命周期', parameters: '统一模型 API 参数体系', multimodal: '多模态内容', adapters: '协议适配器',
+    roles: t('Role 体系'), channels: t('Channel 通道体系'), 'content-parts': t('Content Parts 内容块'), 'canonical-items': 'Canonical Item Stream',
+    reasoning: t('思考模式与推理配置'), 'tool-calls': t('工具调用与生命周期'), parameters: t('统一模型 API 参数体系'), multimodal: t('多模态内容'), adapters: t('协议适配器'),
   }
   return map[activeSection.value] || ''
 }
@@ -217,17 +219,17 @@ useLiveRefresh(() => load(false), {
 <template>
   <div class="page page--fit">
     <PageHeader
-      title="协议浏览器"
-      subtitle="查看 AIMemory 的 Canonical 数据模型、统一参数体系、推理值域和各供应商协议适配器的真实状态。"
+      :title='t("协议浏览器")'
+      :subtitle='t("查看 AIMemory 的 Canonical 数据模型、统一参数体系、推理值域和各供应商协议适配器的真实状态。")'
     >
       <template #actions>
-        <BaseButton icon="refresh" :loading="loading" @click="load()">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="loading" @click="load()">{{ t("刷新") }}</BaseButton>
       </template>
     </PageHeader>
 
     <ErrorBanner v-if="error" :message="error" @retry="load()" />
     <div v-if="loading && !registry" class="panel" style="padding: 28px">
-      <div class="loading-line"><span class="spinner" /> 正在读取协议注册表…</div>
+      <div class="loading-line"><span class="spinner" /> {{ t("正在读取协议注册表…") }}</div>
     </div>
 
     <div v-else-if="registry" class="fit-region">
@@ -249,7 +251,7 @@ useLiveRefresh(() => load(false), {
     </div>
     <div class="explorer">
       <aside class="explorer-nav panel">
-        <div class="explorer-nav__title">Categories</div>
+        <div class="explorer-nav__title">{{ t("Categories") }}</div>
         <button
           v-for="s in sections"
           :key="s.key"
@@ -268,7 +270,7 @@ useLiveRefresh(() => load(false), {
         <div class="explorer-nav__foot">
           <div class="callout callout--info">
             <Icon name="shield" :size="13" />
-            <span>未知字段不会在标准化过程中被删除，而是保存在原始 payload 与 raw 文件中。</span>
+            <span>{{ t("未知字段不会在标准化过程中被删除，而是保存在原始 payload 与 raw 文件中。") }}</span>
           </div>
         </div>
       </aside>
@@ -279,32 +281,32 @@ useLiveRefresh(() => load(false), {
             <div class="eyebrow">{{ activeSectionMeta.label }}</div>
             <h2>{{ sectionTitle() }}</h2>
           </div>
-          <span class="chip chip--mono">canonical schema v1</span>
+          <span class="chip chip--mono">{{ t("canonical schema v1") }}</span>
         </header>
 
         <!-- Roles -->
         <div v-if="activeSection === 'roles'" class="explorer-pane">
           <div class="callout callout--info">
             <Icon name="info" :size="14" />
-            <span>Role 与 Tool Call 是独立概念。Tool Call 是交互项目，由不同协议适配成 content part / item；供应商自定义角色必须保留原始角色名。</span>
+            <span>{{ t("Role 与 Tool Call 是独立概念。Tool Call 是交互项目，由不同协议适配成 content part / item；供应商自定义角色必须保留原始角色名。") }}</span>
           </div>
           <div class="table-wrap mt-12">
             <table class="data-table">
-              <thead><tr><th>Role ID</th><th>名称</th><th>说明</th><th>来源</th></tr></thead>
+              <thead><tr><th>{{ t("Role ID") }}</th><th>{{ t("名称") }}</th><th>{{ t("说明") }}</th><th>{{ t("来源") }}</th></tr></thead>
               <tbody>
                 <tr v-for="role in registry.roles" :key="role.id">
                   <td class="mono">{{ role.id }}</td>
                   <td>{{ role.name }}</td>
                   <td>{{ role.description }}</td>
-                  <td><BaseBadge :tone="role.built_in ? 'accent' : 'purple'">{{ role.built_in ? '预置' : '自定义' }}</BaseBadge></td>
+                  <td><BaseBadge :tone="role.built_in ? 'accent' : 'purple'">{{ role.built_in ? t('预置') : t('自定义') }}</BaseBadge></td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="rules-grid mt-12">
-            <div class="rule-card panel"><strong>System ≠ Developer</strong><span>system 与 developer 必须分开保存，不允许合并。</span></div>
-            <div class="rule-card panel"><strong>Function Legacy</strong><span>旧式 function 协议由 function_legacy 角色承载，并保留原始字段。</span></div>
-            <div class="rule-card panel"><strong>Provider Role</strong><span>无法识别的角色映射为 custom，原始 role 保存在 metadata / raw_payload。</span></div>
+            <div class="rule-card panel"><strong>{{ t("System ≠ Developer") }}</strong><span>{{ t("system 与 developer 必须分开保存，不允许合并。") }}</span></div>
+            <div class="rule-card panel"><strong>{{ t("Function Legacy") }}</strong><span>{{ t("旧式 function 协议由 function_legacy 角色承载，并保留原始字段。") }}</span></div>
+            <div class="rule-card panel"><strong>{{ t("Provider Role") }}</strong><span>{{ t("无法识别的角色映射为 custom，原始 role 保存在 metadata / raw_payload。") }}</span></div>
           </div>
         </div>
 
@@ -313,16 +315,16 @@ useLiveRefresh(() => load(false), {
           <div class="row-between wrap mb-12">
             <div class="callout callout--info grow" style="border: none; background: transparent; padding: 0">
               <Icon name="info" :size="14" />
-              <span>Channel 独立于 Role；它是 AIMemory 内部统一概念，不同供应商原生支持的通道并不相同，导出时按目标协议映射。</span>
+              <span>{{ t("Channel 独立于 Role；它是 AIMemory 内部统一概念，不同供应商原生支持的通道并不相同，导出时按目标协议映射。") }}</span>
             </div>
-            <BaseButton size="sm" variant="primary" icon="plus" @click="openChannel()">新建自定义通道</BaseButton>
+            <BaseButton size="sm" variant="primary" icon="plus" @click="openChannel()">{{ t("新建自定义通道") }}</BaseButton>
           </div>
           <div class="table-wrap">
             <table class="data-table channel-table">
-              <thead><tr><th>Name</th><th>显示名</th><th>说明</th><th>可见性</th><th>排序</th><th>原始供应商通道</th><th></th></tr></thead>
+              <thead><tr><th>{{ t("Name") }}</th><th>{{ t("显示名") }}</th><th>{{ t("说明") }}</th><th>{{ t("可见性") }}</th><th>{{ t("排序") }}</th><th>{{ t("原始供应商通道") }}</th><th></th></tr></thead>
               <tbody>
                 <tr v-for="ch in registry.channels" :key="ch.id">
-                  <td><span class="mono">{{ ch.name }}</span> <BaseBadge v-if="ch.is_custom" tone="purple">自定义</BaseBadge></td>
+                  <td><span class="mono">{{ ch.name }}</span> <BaseBadge v-if="ch.is_custom" tone="purple">{{ t("自定义") }}</BaseBadge></td>
                   <td>{{ ch.display_name }}</td>
                   <td style="max-width: 260px">{{ ch.description }}</td>
                   <td><BaseBadge :tone="ch.visibility === 'normal' ? 'muted' : ch.visibility === 'collapsed' ? 'warning' : 'muted'">{{ VISIBILITY_LABELS[ch.visibility] || ch.visibility }}</BaseBadge></td>
@@ -333,19 +335,19 @@ useLiveRefresh(() => load(false), {
                       <span v-if="!ch.raw_provider_channels?.length" class="dim">—</span>
                     </div>
                   </td>
-                  <td><button type="button" class="mini-btn" title="编辑通道元数据" @click="openChannel(ch)"><Icon name="edit" :size="14" /></button></td>
+                  <td><button type="button" class="mini-btn" :title='t("编辑通道元数据")' @click="openChannel(ch)"><Icon name="edit" :size="14" /></button></td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div class="field-hint mt-8">通道名称不可修改，避免破坏已有消息的 channel 引用。内置通道可以调整显示名、描述、可见性与排序。</div>
+          <div class="field-hint mt-8">{{ t("通道名称不可修改，避免破坏已有消息的 channel 引用。内置通道可以调整显示名、描述、可见性与排序。") }}</div>
         </div>
 
         <!-- Content parts -->
         <div v-else-if="activeSection === 'content-parts'" class="explorer-pane">
           <div class="callout callout--info">
             <Icon name="info" :size="14" />
-            <span>Content 不能只是字符串。消息由有序的 Content Parts 组成；每个 Part 都保存 type、sequence、provider_type、raw_payload 与 metadata。</span>
+            <span>{{ t("Content 不能只是字符串。消息由有序的 Content Parts 组成；每个 Part 都保存 type、sequence、provider_type、raw_payload 与 metadata。") }}</span>
           </div>
           <div class="descriptor-grid mt-12">
             <article v-for="part in registry.content_part_types" :key="part.name" class="descriptor-card panel">
@@ -363,7 +365,7 @@ useLiveRefresh(() => load(false), {
         <div v-else-if="activeSection === 'canonical-items'" class="explorer-pane">
           <div class="callout callout--info">
             <Icon name="info" :size="14" />
-            <span>Item Stream 用于兼容 OpenAI Responses 等非 Message List 协议，保留交互顺序与结构。每个 Item 有独立 sequence、item_type、payload、provider_type 与 raw_payload。</span>
+            <span>{{ t("Item Stream 用于兼容 OpenAI Responses 等非 Message List 协议，保留交互顺序与结构。每个 Item 有独立 sequence、item_type、payload、provider_type 与 raw_payload。") }}</span>
           </div>
           <div class="descriptor-grid mt-12">
             <article v-for="item in registry.item_types" :key="item.name" class="descriptor-card panel">
@@ -381,25 +383,25 @@ useLiveRefresh(() => load(false), {
         <div v-else-if="activeSection === 'reasoning'" class="explorer-pane">
           <div class="callout callout--purple">
             <Icon name="brain" :size="14" />
-            <span>推理配置不是 Boolean。开启、关闭、自适应、强度、预算、摘要与可见性是独立维度；模型未提供推理数据时，不能把它显示为完整推理过程。</span>
+            <span>{{ t("推理配置不是 Boolean。开启、关闭、自适应、强度、预算、摘要与可见性是独立维度；模型未提供推理数据时，不能把它显示为完整推理过程。") }}</span>
           </div>
           <div class="reasoning-grid mt-12">
             <section class="panel descriptor-card">
-              <div class="eyebrow">Mode</div>
+              <div class="eyebrow">{{ t("Mode") }}</div>
               <div v-for="v in registry.reasoning.modes" :key="v.name" class="value-row">
                 <code class="code-inline">{{ v.name }}</code>
                 <div><strong>{{ v.display_name || v.name }}</strong><p>{{ v.description }}</p></div>
               </div>
             </section>
             <section class="panel descriptor-card">
-              <div class="eyebrow">Effort</div>
+              <div class="eyebrow">{{ t("Effort") }}</div>
               <div v-for="v in registry.reasoning.efforts" :key="v.name" class="value-row">
                 <code class="code-inline">{{ v.name }}</code>
                 <div><strong>{{ v.display_name || v.name }}</strong><p>{{ v.description }}</p></div>
               </div>
             </section>
             <section class="panel descriptor-card">
-              <div class="eyebrow">Summary & Visibility</div>
+              <div class="eyebrow">{{ t("Summary & Visibility") }}</div>
               <div v-for="v in registry.reasoning.summaries" :key="v.name" class="value-row">
                 <code class="code-inline">{{ v.name }}</code>
                 <div><strong>{{ v.display_name || v.name }}</strong><p>{{ v.description }}</p></div>
@@ -411,7 +413,7 @@ useLiveRefresh(() => load(false), {
             </section>
           </div>
           <section class="panel mt-12" style="padding: 13px">
-            <div class="eyebrow mb-8">Rules</div>
+            <div class="eyebrow mb-8">{{ t("Rules") }}</div>
             <ul class="rule-list">
               <li v-for="rule in registry.reasoning.rules" :key="rule"><Icon name="shield" :size="13" /><span>{{ rule }}</span></li>
             </ul>
@@ -422,18 +424,18 @@ useLiveRefresh(() => load(false), {
         <div v-else-if="activeSection === 'tool-calls'" class="explorer-pane">
           <div class="callout callout--info">
             <Icon name="info" :size="14" />
-            <span>Tool Call 与 Tool Result 是独立记录，必须保留 call_id 与完整生命周期。Schema 校验与高风险审批不能绕过权限系统。</span>
+            <span>{{ t("Tool Call 与 Tool Result 是独立记录，必须保留 call_id 与完整生命周期。Schema 校验与高风险审批不能绕过权限系统。") }}</span>
           </div>
           <div class="reasoning-grid mt-12">
             <section class="panel descriptor-card">
-              <div class="eyebrow">Lifecycle</div>
+              <div class="eyebrow">{{ t("Lifecycle") }}</div>
               <div v-for="status in TOOL_LIFECYCLE" :key="status" class="value-row">
                 <code class="code-inline">{{ status }}</code>
                 <div><strong>{{ TOOL_STATUS_LABELS[status] || status }}</strong><p>{{ toolStatusDescription(status) }}</p></div>
               </div>
             </section>
             <section class="panel descriptor-card">
-              <div class="eyebrow">Canonical mapping</div>
+              <div class="eyebrow">{{ t("Canonical mapping") }}</div>
               <div v-for="name in ['tool_call', 'tool_result', 'function_call', 'function_call_output']" :key="name" class="value-row">
                 <code class="code-inline">{{ name }}</code>
                 <div>
@@ -445,7 +447,7 @@ useLiveRefresh(() => load(false), {
           </div>
           <div class="callout callout--warning mt-12">
             <Icon name="alert" :size="14" />
-            <span>当前版本已完整导入工具调用和工具结果并保存生命周期；模型工具执行器（真正运行命令行、修改文件等）尚未实现。MCP 工具通过独立 JSON-RPC 端点执行且同样受 scope 与项目授权约束。</span>
+            <span>{{ t("当前版本已完整导入工具调用和工具结果并保存生命周期；模型工具执行器（真正运行命令行、修改文件等）尚未实现。MCP 工具通过独立 JSON-RPC 端点执行且同样受 scope 与项目授权约束。") }}</span>
           </div>
         </div>
 
@@ -453,19 +455,19 @@ useLiveRefresh(() => load(false), {
         <div v-else-if="activeSection === 'parameters'" class="explorer-pane">
           <div class="filter-bar">
             <div style="width: min(280px, 100%)">
-              <BaseInput v-model="parameterSearch" icon="search" placeholder="搜索参数名或说明…" />
+              <BaseInput v-model="parameterSearch" icon="search" :placeholder='t("搜索参数名或说明…")' />
             </div>
             <BaseSelect v-model="parameterClass" :options="classOptions" style="width: 170px" />
             <div class="grow" />
-            <span class="muted" style="font-size: 11.5px">{{ filteredParameters.length }} / {{ registry.parameters.length }} 个参数</span>
+            <span class="muted" style="font-size: 11.5px">{{ filteredParameters.length }} / {{ registry.parameters.length }} {{ t("个参数") }}</span>
           </div>
           <div class="callout callout--info mb-12">
             <Icon name="info" :size="14" />
-            <span>每个参数必须归类为通用、协议、供应商、模型专属或只读响应参数。不支持的参数不得静默发送；未知参数与供应商扩展字段保存在 raw_payload。</span>
+            <span>{{ t("每个参数必须归类为通用、协议、供应商、模型专属或只读响应参数。不支持的参数不得静默发送；未知参数与供应商扩展字段保存在 raw_payload。") }}</span>
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>参数</th><th>分类</th><th>Canonical 字段</th><th>适用协议</th><th>说明</th></tr></thead>
+              <thead><tr><th>{{ t("参数") }}</th><th>{{ t("分类") }}</th><th>{{ t("Canonical 字段") }}</th><th>{{ t("适用协议") }}</th><th>{{ t("说明") }}</th></tr></thead>
               <tbody>
                 <tr v-for="p in filteredParameters" :key="p.name">
                   <td class="mono">{{ p.name }}</td>
@@ -483,7 +485,7 @@ useLiveRefresh(() => load(false), {
         <div v-else-if="activeSection === 'multimodal'" class="explorer-pane">
           <div class="callout callout--info">
             <Icon name="info" :size="14" />
-            <span>图片、音频、视频与文件的二进制不会直接写入消息 JSON。数据库保存附件元数据与引用，实际字节位于附件目录。</span>
+            <span>{{ t("图片、音频、视频与文件的二进制不会直接写入消息 JSON。数据库保存附件元数据与引用，实际字节位于附件目录。") }}</span>
           </div>
           <div class="descriptor-grid mt-12">
             <article v-for="m in registry.multimodal" :key="m.name" class="descriptor-card panel">
@@ -496,14 +498,10 @@ useLiveRefresh(() => load(false), {
           </div>
           <div class="panel mt-12" style="padding: 13px">
             <div class="row-between mb-8">
-              <div class="eyebrow">Attachment storage layout</div>
-              <span class="chip chip--mono">data/attachments/</span>
+              <div class="eyebrow">{{ t("Attachment storage layout") }}</div>
+              <span class="chip chip--mono">{{ t("data/attachments/") }}</span>
             </div>
-            <div class="code-block">attachments/
-├── images/     ← image/png, image/jpeg, ...
-├── audio/      ← audio/mpeg, audio/wav, ...
-├── video/      ← video/mp4, video/webm
-└── documents/  ← application/pdf, text/*, ...</div>
+            <div class="code-block">{{ t("attachments/ ├── images/ ← image/png, image/jpeg, ... ├── audio/ ← audio/mpeg, audio/wav, ... ├── video/ ← video/mp4, video/webm └── documents/ ← application/pdf, text/*, ...") }}</div>
           </div>
         </div>
 
@@ -527,16 +525,16 @@ useLiveRefresh(() => load(false), {
               <section class="panel descriptor-card">
                 <div class="row-between">
                   <div>
-                    <div class="eyebrow">Protocol</div>
+                    <div class="eyebrow">{{ t("Protocol") }}</div>
                     <h3>{{ selectedProtocol.display_name }}</h3>
                   </div>
                   <BaseBadge tone="info" mono>{{ selectedProtocol.id }}</BaseBadge>
                 </div>
                 <p class="mt-8">{{ selectedProtocol.description }}</p>
                 <div class="kv-grid mt-8">
-                  <div class="kv"><span class="kv__label">Endpoint</span><span class="kv__value mono">{{ selectedProtocol.endpoint || '—' }}</span></div>
-                  <div class="kv"><span class="kv__label">API Version</span><span class="kv__value mono">{{ selectedProtocol.api_version || '—' }}</span></div>
-                  <div class="kv"><span class="kv__label">Authentication</span><span class="kv__value mono">{{ selectedProtocol.authentication_type || '—' }}</span></div>
+                  <div class="kv"><span class="kv__label">{{ t("Endpoint") }}</span><span class="kv__value mono">{{ selectedProtocol.endpoint || '—' }}</span></div>
+                  <div class="kv"><span class="kv__label">{{ t("API Version") }}</span><span class="kv__value mono">{{ selectedProtocol.api_version || '—' }}</span></div>
+                  <div class="kv"><span class="kv__label">{{ t("Authentication") }}</span><span class="kv__value mono">{{ selectedProtocol.authentication_type || '—' }}</span></div>
                 </div>
                 <div class="row wrap gap-4 mt-12">
                   <span v-for="([k, v]) in Object.entries(selectedProtocol.features)" :key="k" class="chip">{{ k }}: {{ Array.isArray(v) ? v.slice(0, 3).join(', ') : String(v).slice(0, 40) }}</span>
@@ -544,18 +542,18 @@ useLiveRefresh(() => load(false), {
               </section>
               <section class="panel descriptor-card">
                 <div class="row-between">
-                  <div class="eyebrow">Adapter status</div>
+                  <div class="eyebrow">{{ t("Adapter status") }}</div>
                   <BaseBadge :tone="selectedAdapter?.import_status === 'implemented' ? 'success' : 'muted'">{{ selectedAdapter?.import_status || 'unknown' }}</BaseBadge>
                 </div>
                 <div class="adapter-status-grid mt-12">
-                  <div><span class="kv__label">导入规范化</span><strong>{{ selectedAdapter?.import_status === 'implemented' ? '已实现' : selectedAdapter?.import_status === 'raw_only' ? '仅保留原始数据' : '未实现' }}</strong></div>
-                  <div><span class="kv__label">反向请求转换</span><strong class="warning-text">{{ selectedAdapter?.request_conversion === 'implemented' ? '已实现' : '尚未实现' }}</strong></div>
-                  <div><span class="kv__label">流式事件转换</span><strong class="warning-text">{{ selectedAdapter?.stream_conversion === 'implemented' ? '已实现' : '尚未实现' }}</strong></div>
+                  <div><span class="kv__label">{{ t("导入规范化") }}</span><strong>{{ selectedAdapter?.import_status === 'implemented' ? t('已实现') : selectedAdapter?.import_status === 'raw_only' ? t('仅保留原始数据') : t('未实现') }}</strong></div>
+                  <div><span class="kv__label">{{ t("反向请求转换") }}</span><strong class="warning-text">{{ selectedAdapter?.request_conversion === 'implemented' ? t('已实现') : t('尚未实现') }}</strong></div>
+                  <div><span class="kv__label">{{ t("流式事件转换") }}</span><strong class="warning-text">{{ selectedAdapter?.stream_conversion === 'implemented' ? t('已实现') : t('尚未实现') }}</strong></div>
                 </div>
                 <p class="field-hint mt-12">{{ selectedAdapter?.notes }}</p>
-                <div class="eyebrow mt-12">Request shape</div>
+                <div class="eyebrow mt-12">{{ t("Request shape") }}</div>
                 <div class="field-hint">{{ selectedAdapter?.request_shape }}</div>
-                <div class="eyebrow mt-12">Content / item mapping</div>
+                <div class="eyebrow mt-12">{{ t("Content / item mapping") }}</div>
                 <ul class="mapping-list">
                   <li v-for="m in selectedAdapter?.content_mapping || []" :key="m"><Icon name="check" :size="12" /> {{ m }}</li>
                 </ul>
@@ -564,61 +562,61 @@ useLiveRefresh(() => load(false), {
             <div class="schema-grid mt-12">
               <section class="panel" style="padding: 13px">
                 <div class="row-between mb-8">
-                  <div class="eyebrow">Request Schema</div>
-                  <span class="chip chip--mono">JSON Schema</span>
+                  <div class="eyebrow">{{ t("Request Schema") }}</div>
+                  <span class="chip chip--mono">{{ t("JSON Schema") }}</span>
                 </div>
                 <JsonViewer :value="selectedProtocol.request_schema" :default-depth="1" max-height="320px" />
               </section>
               <section class="panel" style="padding: 13px">
                 <div class="row-between mb-8">
-                  <div class="eyebrow">Response Schema</div>
-                  <span class="chip chip--mono">JSON Schema</span>
+                  <div class="eyebrow">{{ t("Response Schema") }}</div>
+                  <span class="chip chip--mono">{{ t("JSON Schema") }}</span>
                 </div>
                 <JsonViewer :value="selectedProtocol.response_schema" :default-depth="1" max-height="320px" />
               </section>
             </div>
             <div class="callout callout--warning mt-12">
               <Icon name="alert" :size="14" />
-              <span>协议适配器的导入路径已实现并允许缺少字段、未知字段与原始 payload 保留。反向请求转换、跨协议流式响应转换与不兼容参数报告还处于后续阶段；模型代理 API 提供同协议转发与 SSE 透传。</span>
+              <span>{{ t("协议适配器的导入路径已实现并允许缺少字段、未知字段与原始 payload 保留。反向请求转换、跨协议流式响应转换与不兼容参数报告还处于后续阶段；模型代理 API 提供同协议转发与 SSE 透传。") }}</span>
             </div>
           </template>
-          <EmptyState v-else icon="braces" title="没有协议定义" compact />
+          <EmptyState v-else icon="braces" :title='t("没有协议定义")' compact />
         </div>
       </div>
     </div>
     </div>
 
-    <BaseDialog v-model="channelDialog" :title="editingChannel ? '编辑通道' : '新建自定义通道'" subtitle="Channel 是内部统一概念，导出时由协议适配器映射到目标协议" size="md">
+    <BaseDialog v-model="channelDialog" :title="editingChannel ? t('编辑通道') : t('新建自定义通道')" :subtitle='t("Channel 是内部统一概念，导出时由协议适配器映射到目标协议")' size="md">
       <div class="form-grid">
         <div class="field">
-          <label class="field-label">通道名称 <span class="danger-text">*</span></label>
-          <BaseInput v-model="channelForm.name" :disabled="!!editingChannel" mono placeholder="例如 work_notes" data-autofocus />
-          <div v-if="!editingChannel" class="field-hint">小写、无空格；创建后不可修改。</div>
+          <label class="field-label">{{ t("通道名称") }} <span class="danger-text">*</span></label>
+          <BaseInput v-model="channelForm.name" :disabled="!!editingChannel" mono :placeholder='t("例如 work_notes")' data-autofocus />
+          <div v-if="!editingChannel" class="field-hint">{{ t("小写、无空格；创建后不可修改。") }}</div>
         </div>
         <div class="field">
-          <label class="field-label">显示名称 <span class="danger-text">*</span></label>
-          <BaseInput v-model="channelForm.display_name" placeholder="界面显示名称" />
+          <label class="field-label">{{ t("显示名称") }} <span class="danger-text">*</span></label>
+          <BaseInput v-model="channelForm.display_name" :placeholder='t("界面显示名称")' />
         </div>
         <div class="field">
-          <label class="field-label">可见性</label>
+          <label class="field-label">{{ t("可见性") }}</label>
           <BaseSelect v-model="channelForm.visibility" :options="visibilityOptions" />
         </div>
         <div class="field">
-          <label class="field-label">排序</label>
+          <label class="field-label">{{ t("排序") }}</label>
           <BaseInput v-model="channelForm.sort_order" type="number" />
         </div>
         <div class="field span-2">
-          <label class="field-label">原始供应商通道（别名）</label>
-          <BaseInput v-model="channelForm.raw" placeholder="逗号分隔，例如 commentary, progress" />
+          <label class="field-label">{{ t("原始供应商通道（别名）") }}</label>
+          <BaseInput v-model="channelForm.raw" :placeholder='t("逗号分隔，例如 commentary, progress")' />
         </div>
         <div class="field span-2">
-          <label class="field-label">描述</label>
-          <BaseTextarea v-model="channelForm.description" :rows="3" placeholder="这个通道承载什么内容？" />
+          <label class="field-label">{{ t("描述") }}</label>
+          <BaseTextarea v-model="channelForm.description" :rows="3" :placeholder='t("这个通道承载什么内容？")' />
         </div>
       </div>
       <template #footer>
-        <BaseButton variant="ghost" :disabled="channelSaving" @click="channelDialog = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="channelSaving" icon="save" @click="saveChannel">保存通道</BaseButton>
+        <BaseButton variant="ghost" :disabled="channelSaving" @click="channelDialog = false">{{ t("取消") }}</BaseButton>
+        <BaseButton variant="primary" :loading="channelSaving" icon="save" @click="saveChannel">{{ t("保存通道") }}</BaseButton>
       </template>
     </BaseDialog>
   </div>

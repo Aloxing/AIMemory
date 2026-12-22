@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 export type CapabilityStatus = 'supported' | 'unsupported' | 'unknown'
 
 export const CAPABILITY_KEYS = [
@@ -16,16 +17,16 @@ export const CAPABILITY_KEYS = [
 export type CapabilityKey = (typeof CAPABILITY_KEYS)[number]
 
 export const CAPABILITY_LABELS: Record<string, string> = {
-  reasoning: '思考模式',
-  reasoning_effort: '思考强度',
-  tool_calling: '工具调用',
-  parallel_tool_calls: '并行工具调用',
-  vision: '图像输入',
-  audio_input: '音频输入',
-  audio_output: '音频输出',
-  video_input: '视频输入',
-  streaming: '流式输出',
-  structured_output: '结构化输出',
+  reasoning: t('思考模式'),
+  reasoning_effort: t('思考强度'),
+  tool_calling: t('工具调用'),
+  parallel_tool_calls: t('并行工具调用'),
+  vision: t('图像输入'),
+  audio_input: t('音频输入'),
+  audio_output: t('音频输出'),
+  video_input: t('视频输入'),
+  streaming: t('流式输出'),
+  structured_output: t('结构化输出'),
 }
 
 export interface Provider {

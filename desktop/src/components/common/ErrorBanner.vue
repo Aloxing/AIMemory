@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import BaseButton from '@/components/base/BaseButton.vue'
 import Icon from '@/components/base/Icon.vue'
 
 withDefaults(defineProps<{ message: string; actionLabel?: string; inline?: boolean }>(), {
-  actionLabel: '重试',
+  actionLabel: t('重试'),
   inline: false,
 })
 defineEmits<{ (e: 'retry'): void }>()

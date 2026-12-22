@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { defineStore } from 'pinia'
 import type { SystemStatus } from '@/types/api'
 import { apiErrorMessage } from '@/services/http'
@@ -67,7 +68,7 @@ export const useAppStore = defineStore('app', {
     prewarmLabel: '',
     layout: readLayout(),
     tabs: [
-      { key: '/', path: '/', fullPath: '/', title: '总览', icon: 'dashboard', closable: false } as WorkspaceTab,
+      { key: '/', path: '/', fullPath: '/', title: t('总览'), icon: 'dashboard', closable: false } as WorkspaceTab,
     ] as WorkspaceTab[],
     activeTabKey: '/',
     inspector: null as InspectorPayload | null,
@@ -117,7 +118,7 @@ export const useAppStore = defineStore('app', {
     openTab(route: { path: string; fullPath: string; meta: Record<string, any> }) {
       const key = route.path
       const existing = this.tabs.find((t) => t.key === key)
-      const title = String(route.meta?.title ?? existing?.title ?? '未命名')
+      const title = String(route.meta?.title ?? existing?.title ?? t('未命名'))
       const icon = String(route.meta?.icon ?? existing?.icon ?? 'file')
       if (existing) {
         existing.fullPath = route.fullPath

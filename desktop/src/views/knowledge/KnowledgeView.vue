@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -54,18 +56,18 @@ const categoryFilter = ref('')
 const statusFilter = ref('')
 let searchTimer: number | undefined
 
-const projectOptions = computed(() => [{ value: '', label: '全部项目' }, ...projects.value.map((p) => ({ value: p.id, label: p.name }))])
-const categoryOptions = computed(() => [{ value: '', label: '全部分类' }, ...Object.entries(KNOWLEDGE_CATEGORIES).map(([value, label]) => ({ value, label }))])
-const statusOptions = computed(() => [{ value: '', label: '全部状态' }, ...Object.entries(KNOWLEDGE_STATUSES).map(([value, label]) => ({ value, label }))])
+const projectOptions = computed(() => [{ value: '', label: t('全部项目') }, ...projects.value.map((p) => ({ value: p.id, label: p.name }))])
+const categoryOptions = computed(() => [{ value: '', label: t('全部分类') }, ...Object.entries(KNOWLEDGE_CATEGORIES).map(([value, label]) => ({ value, label }))])
+const statusOptions = computed(() => [{ value: '', label: t('全部状态') }, ...Object.entries(KNOWLEDGE_STATUSES).map(([value, label]) => ({ value, label }))])
 const formProjectOptions = computed(() => projects.value.map((p) => ({ value: p.id, label: p.name })))
 const formStatusOptions = computed(() => Object.entries(KNOWLEDGE_STATUSES).map(([value, label]) => ({ value, label })))
 const formCategoryOptions = computed(() => Object.entries(KNOWLEDGE_CATEGORIES).map(([value, label]) => ({ value, label })))
 const relationTypeOptions = [
-  { value: 'related_to', label: 'related_to（相关）' },
-  { value: 'depends_on', label: 'depends_on（依赖）' },
-  { value: 'supersedes', label: 'supersedes（替代）' },
-  { value: 'contradicts', label: 'contradicts（冲突）' },
-  { value: 'derived_from', label: 'derived_from（派生自）' },
+  { value: 'related_to', label: t('related_to（相关）') },
+  { value: 'depends_on', label: t('depends_on（依赖）') },
+  { value: 'supersedes', label: t('supersedes（替代）') },
+  { value: 'contradicts', label: t('contradicts（冲突）') },
+  { value: 'derived_from', label: t('derived_from（派生自）') },
 ]
 
 async function load(showSpinner = true) {
@@ -233,18 +235,18 @@ const editorDialogOpen = computed({
 
 async function save() {
   if (!form.project_id) {
-    formError.value = '请选择所属项目'
+    formError.value = t('请选择所属项目')
     return
   }
   if (!form.title.trim() || !form.content.trim()) {
-    formError.value = '标题与内容不能为空'
+    formError.value = t('标题与内容不能为空')
     return
   }
   let confidence: number | null = null
   if (form.confidence !== '') {
     const n = Number(form.confidence)
     if (Number.isNaN(n) || n < 0 || n > 1) {
-      formError.value = '置信度应为 0 到 1 之间的数字'
+      formError.value = t('置信度应为 0 到 1 之间的数字')
       return
     }
     confidence = n
@@ -259,10 +261,10 @@ async function save() {
     let updated: KnowledgeNode | null = null
     if (editing.value) {
       updated = await knowledgeService.update(editing.value.id, payload)
-      toast.success('知识已更新', `版本 v${updated.version}`)
+      toast.success(t('知识已更新'), t('版本 v{0}', updated.version))
     } else {
       await knowledgeService.create(payload)
-      toast.success('知识已创建')
+      toast.success(t('知识已创建'))
     }
     editorOpen.value = false
     await load(false)
@@ -289,9 +291,9 @@ const relationSaving = ref(false)
 const sourceConversation = ref<Conversation | null>(null)
 
 const detailTabs = computed(() => [
-  { key: 'details', label: '详情' },
-  { key: 'relations', label: '关联', count: relations.value.length },
-  { key: 'versions', label: '版本历史', count: versions.value.length },
+  { key: 'details', label: t('详情') },
+  { key: 'relations', label: t('关联'), count: relations.value.length },
+  { key: 'versions', label: t('版本历史'), count: versions.value.length },
 ])
 
 const candidateOptions = computed(() =>
@@ -303,7 +305,7 @@ async function openNodeById(id: string, tab = 'details') {
     const node = await knowledgeService.get(id)
     await openDetail(node, tab)
   } catch (err) {
-    toast.error('无法打开知识节点', apiErrorMessage(err))
+    toast.error(t('无法打开知识节点'), apiErrorMessage(err))
   }
 }
 
@@ -332,7 +334,7 @@ async function loadDetailExtras(node: KnowledgeNode) {
     sourceConversation.value = convs
     relationForm.to_knowledge_id = candidateOptions.value[0]?.value || ''
   } catch (err) {
-    toast.error('加载知识详情失败', apiErrorMessage(err))
+    toast.error(t('加载知识详情失败'), apiErrorMessage(err))
   } finally {
     detailLoading.value = false
   }
@@ -342,20 +344,20 @@ function setInspector(node: KnowledgeNode) {
   app.setInspector({
     kind: 'Knowledge',
     title: node.title,
-    subtitle: `${KNOWLEDGE_CATEGORIES[node.category] || node.category} · ${KNOWLEDGE_STATUSES[node.status] || node.status} · v${node.version}`,
+    subtitle: t('{0} · {1} · v{2}', KNOWLEDGE_CATEGORIES[node.category] || node.category, KNOWLEDGE_STATUSES[node.status] || node.status, node.version),
     properties: [
-      { label: 'ID', value: node.id, mono: true },
-      { label: 'Project', value: node.project_name || node.project_id || '—' },
-      { label: 'Category', value: node.category },
-      { label: 'Status', value: node.status },
-      { label: 'Confidence', value: node.confidence === null ? '—' : node.confidence },
-      { label: 'Version', value: node.version },
-      { label: 'Source conversation', value: node.source_conversation_id || '—', mono: true },
-      { label: 'Source messages', value: (node.source_message_ids || []).join(', ') || '—', mono: true },
-      { label: 'Updated', value: formatDateTime(node.updated_at) },
+      { label: t('ID'), value: node.id, mono: true },
+      { label: t('Project'), value: node.project_name || node.project_id || '—' },
+      { label: t('Category'), value: node.category },
+      { label: t('Status'), value: node.status },
+      { label: t('Confidence'), value: node.confidence === null ? '—' : node.confidence },
+      { label: t('Version'), value: node.version },
+      { label: t('Source conversation'), value: node.source_conversation_id || '—', mono: true },
+      { label: t('Source messages'), value: (node.source_message_ids || []).join(', ') || '—', mono: true },
+      { label: t('Updated'), value: formatDateTime(node.updated_at) },
     ],
     raw: node,
-    rawLabel: 'Knowledge Node JSON',
+    rawLabel: t('Knowledge Node JSON'),
   })
 }
 
@@ -363,30 +365,30 @@ const detailProperties = computed(() => {
   const node = selected.value
   if (!node) return []
   return [
-    { label: '项目', value: node.project_name || projects.value.find((p) => p.id === node.project_id)?.name || node.project_id || '—' },
-    { label: '分类', value: KNOWLEDGE_CATEGORIES[node.category] || node.category },
-    { label: '状态', value: KNOWLEDGE_STATUSES[node.status] || node.status, tone: node.status === 'active' ? 'success' : node.status === 'conflict' ? 'danger' : 'muted' },
-    { label: '版本', value: `v${node.version}` },
-    { label: '置信度', value: node.confidence === null ? '—' : node.confidence },
-    { label: '来源对话', value: node.source_conversation_id || '—', mono: true },
-    { label: '来源消息', value: (node.source_message_ids || []).join(', ') || '—', mono: true },
-    { label: '创建时间', value: formatDateTime(node.created_at) },
-    { label: '更新时间', value: formatDateTime(node.updated_at) },
+    { label: t('项目'), value: node.project_name || projects.value.find((p) => p.id === node.project_id)?.name || node.project_id || '—' },
+    { label: t('分类'), value: KNOWLEDGE_CATEGORIES[node.category] || node.category },
+    { label: t('状态'), value: KNOWLEDGE_STATUSES[node.status] || node.status, tone: node.status === 'active' ? 'success' : node.status === 'conflict' ? 'danger' : 'muted' },
+    { label: t('版本'), value: `v${node.version}` },
+    { label: t('置信度'), value: node.confidence === null ? '—' : node.confidence },
+    { label: t('来源对话'), value: node.source_conversation_id || '—', mono: true },
+    { label: t('来源消息'), value: (node.source_message_ids || []).join(', ') || '—', mono: true },
+    { label: t('创建时间'), value: formatDateTime(node.created_at) },
+    { label: t('更新时间'), value: formatDateTime(node.updated_at) },
   ] as any[]
 })
 
 async function addRelation() {
   if (!selected.value || !relationForm.to_knowledge_id) {
-    toast.error('请选择要关联的知识')
+    toast.error(t('请选择要关联的知识'))
     return
   }
   relationSaving.value = true
   try {
     await knowledgeService.createRelation(selected.value.id, { ...relationForm })
     relations.value = await knowledgeService.relations(selected.value.id)
-    toast.success('知识关联已创建')
+    toast.success(t('知识关联已创建'))
   } catch (err) {
-    toast.error('创建关联失败', apiErrorMessage(err))
+    toast.error(t('创建关联失败'), apiErrorMessage(err))
   } finally {
     relationSaving.value = false
   }
@@ -396,9 +398,9 @@ async function removeRelation(rel: KnowledgeRelation) {
   try {
     await knowledgeService.removeRelation(rel.id)
     if (selected.value) relations.value = await knowledgeService.relations(selected.value.id)
-    toast.success('关联已移除')
+    toast.success(t('关联已移除'))
   } catch (err) {
-    toast.error('移除关联失败', apiErrorMessage(err))
+    toast.error(t('移除关联失败'), apiErrorMessage(err))
   }
 }
 
@@ -417,11 +419,11 @@ async function confirmDelete() {
       detailOpen.value = false
       selected.value = null
     }
-    toast.success('知识已删除', deleteTarget.value.title)
+    toast.success(t('知识已删除'), deleteTarget.value.title)
     deleteTarget.value = null
     await load(false)
   } catch (err) {
-    toast.error('删除知识失败', apiErrorMessage(err))
+    toast.error(t('删除知识失败'), apiErrorMessage(err))
   } finally {
     deleting.value = false
   }
@@ -459,13 +461,13 @@ useLiveRefresh(() => load(false), {
 <template>
   <div class="page page--fit">
     <PageHeader
-      title="知识"
-      subtitle="知识必须归属于项目并保留来源。被否决的历史方案不会被 Context Builder 当作当前有效方案；每次修改都会产生新版本快照。"
+      :title='t("知识")'
+      :subtitle='t("知识必须归属于项目并保留来源。被否决的历史方案不会被 Context Builder 当作当前有效方案；每次修改都会产生新版本快照。")'
     >
       <template #actions>
-        <BaseButton icon="refresh" :loading="loading" @click="load()">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="loading" @click="load()">{{ t("刷新") }}</BaseButton>
         <TimeOrderToggle />
-        <BaseButton variant="primary" icon="plus" @click="openCreate()">新建知识</BaseButton>
+        <BaseButton variant="primary" icon="plus" @click="openCreate()">{{ t("新建知识") }}</BaseButton>
       </template>
     </PageHeader>
 
@@ -473,26 +475,26 @@ useLiveRefresh(() => load(false), {
 
     <div class="filter-bar panel">
       <div style="width: min(280px, 100%)">
-        <BaseInput v-model="search" icon="search" placeholder="搜索知识标题与内容…" @update:model-value="onSearchInput" />
+        <BaseInput v-model="search" icon="search" :placeholder='t("搜索知识标题与内容…")' @update:model-value="onSearchInput" />
       </div>
       <BaseSelect :model-value="projectFilter" :options="projectOptions" style="width: 180px" @update:model-value="applyProjectFilter" />
         <BaseSelect v-model="categoryFilter" :options="categoryOptions" style="width: 150px" @update:model-value="reloadFirstPage" />
         <BaseSelect v-model="statusFilter" :options="statusOptions" style="width: 140px" @update:model-value="reloadFirstPage" />
         <div class="grow" />
-        <span class="muted" style="font-size: 11.5px">共 {{ total }} 条 · 当前第 {{ page }} 页</span>
+        <span class="muted" style="font-size: 11.5px">{{ t("共") }} {{ total }} {{ t("条 · 当前第") }} {{ page }} {{ t("页") }}</span>
     </div>
 
     <div v-if="loading && !nodes.length" class="panel" style="padding: 26px">
-      <div class="loading-line"><span class="spinner" /> 正在加载知识…</div>
+      <div class="loading-line"><span class="spinner" /> {{ t("正在加载知识…") }}</div>
     </div>
 
     <EmptyState
       v-else-if="!nodes.length"
       icon="book"
-      title="还没有知识节点"
-      description="把项目事实、架构、数据库、API、决策与已解决问题保存下来。AI 通过 REST/MCP 查询这些知识时，会同时看到分类、状态、版本与来源。"
+      :title='t("还没有知识节点")'
+      :description='t("把项目事实、架构、数据库、API、决策与已解决问题保存下来。AI 通过 REST/MCP 查询这些知识时，会同时看到分类、状态、版本与来源。")'
     >
-      <BaseButton variant="primary" icon="plus" @click="openCreate()">创建第一条知识</BaseButton>
+      <BaseButton variant="primary" icon="plus" @click="openCreate()">{{ t("创建第一条知识") }}</BaseButton>
     </EmptyState>
 
     <div v-else class="fit-region">
@@ -504,26 +506,26 @@ useLiveRefresh(() => load(false), {
           <div class="row wrap gap-4">
             <BaseBadge tone="purple">{{ KNOWLEDGE_CATEGORIES[node.category] || node.category }}</BaseBadge>
             <BaseBadge :tone="(KNOWLEDGE_STATUS_TONE[node.status] as any) || 'muted'" dot>{{ KNOWLEDGE_STATUSES[node.status] || node.status }}</BaseBadge>
-            <span class="chip chip--muted">v{{ node.version }}</span>
+            <span class="chip chip--muted">{{ t("v") }}{{ node.version }}</span>
           </div>
           <div class="row gap-2" @click.stop>
-            <button type="button" class="mini-btn" title="编辑知识" @click="openEdit(node)"><Icon name="edit" :size="14" /></button>
-            <button type="button" class="mini-btn mini-btn--danger" title="删除知识" @click="deleteTarget = node"><Icon name="trash" :size="14" /></button>
+            <button type="button" class="mini-btn" :title='t("编辑知识")' @click="openEdit(node)"><Icon name="edit" :size="14" /></button>
+            <button type="button" class="mini-btn mini-btn--danger" :title='t("删除知识")' @click="deleteTarget = node"><Icon name="trash" :size="14" /></button>
           </div>
         </div>
         <button type="button" class="knowledge-card__title" @click="openDetail(node)">{{ node.title }}</button>
         <p class="knowledge-card__content">{{ node.content }}</p>
         <div class="knowledge-card__meta">
-          <span class="row gap-4"><Icon name="folder" :size="11" />{{ node.project_name || '未关联项目' }}</span>
-          <span v-if="node.confidence !== null" class="row gap-4"><Icon name="shield" :size="11" /> 置信度 {{ node.confidence }}</span>
-          <span v-if="node.source_conversation_id" class="row gap-4"><Icon name="message" :size="11" /> 有对话来源</span>
+          <span class="row gap-4"><Icon name="folder" :size="11" />{{ node.project_name || t('未关联项目') }}</span>
+          <span v-if="node.confidence !== null" class="row gap-4"><Icon name="shield" :size="11" /> {{ t("置信度") }} {{ node.confidence }}</span>
+          <span v-if="node.source_conversation_id" class="row gap-4"><Icon name="message" :size="11" /> {{ t("有对话来源") }}</span>
         </div>
         <div v-if="(node.tags || []).length" class="row wrap gap-4 mt-8">
           <span v-for="tag in node.tags" :key="tag" class="chip">#{{ tag }}</span>
         </div>
         <div class="knowledge-card__foot">
-          <span>更新于 {{ relativeTime(node.updated_at) }}</span>
-          <button type="button" class="link-btn" @click="openDetail(node)">查看详情 <Icon name="chevron-right" :size="12" /></button>
+          <span>{{ t("更新于") }} {{ relativeTime(node.updated_at) }}</span>
+          <button type="button" class="link-btn" @click="openDetail(node)">{{ t("查看详情") }} <Icon name="chevron-right" :size="12" /></button>
         </div>
       </article>
           </div>
@@ -533,62 +535,62 @@ useLiveRefresh(() => load(false), {
     </div>
 
     <!-- Editor -->
-    <BaseDialog v-model="editorDialogOpen" :title="editing ? '编辑知识' : '新建知识节点'" subtitle="保存知识会保留历史版本；状态、来源与分类决定它是否进入上下文" size="lg">
+    <BaseDialog v-model="editorDialogOpen" :title="editing ? t('编辑知识') : t('新建知识节点')" :subtitle='t("保存知识会保留历史版本；状态、来源与分类决定它是否进入上下文")' size="lg">
       <div class="form-grid">
         <div class="field span-2">
-          <label class="field-label">标题 <span class="danger-text">*</span></label>
-          <BaseInput v-model="form.title" placeholder="简洁、可检索的知识标题" data-autofocus />
+          <label class="field-label">{{ t("标题") }} <span class="danger-text">*</span></label>
+          <BaseInput v-model="form.title" :placeholder='t("简洁、可检索的知识标题")' data-autofocus />
         </div>
         <div class="field">
-          <label class="field-label">所属项目 <span class="danger-text">*</span></label>
+          <label class="field-label">{{ t("所属项目") }} <span class="danger-text">*</span></label>
           <BaseSelect v-model="form.project_id" :options="formProjectOptions" :disabled="!!editing" />
         </div>
         <div class="field">
-          <label class="field-label">分类</label>
+          <label class="field-label">{{ t("分类") }}</label>
           <BaseSelect v-model="form.category" :options="formCategoryOptions" />
         </div>
         <div class="field">
-          <label class="field-label">状态</label>
+          <label class="field-label">{{ t("状态") }}</label>
           <BaseSelect v-model="form.status" :options="formStatusOptions" />
         </div>
         <div class="field">
-          <label class="field-label">置信度（0–1）</label>
-          <BaseInput v-model="form.confidence" type="number" min="0" max="1" step="0.05" placeholder="可留空" />
+          <label class="field-label">{{ t("置信度（0–1）") }}</label>
+          <BaseInput v-model="form.confidence" type="number" min="0" max="1" step="0.05" :placeholder='t("可留空")' />
         </div>
         <div class="field span-2">
-          <label class="field-label">标签</label>
-          <BaseInput v-model="form.tags" placeholder="逗号分隔" />
+          <label class="field-label">{{ t("标签") }}</label>
+          <BaseInput v-model="form.tags" :placeholder='t("逗号分隔")' />
         </div>
         <div class="field span-2">
-          <label class="field-label">内容 <span class="danger-text">*</span></label>
-          <BaseTextarea v-model="form.content" :rows="11" placeholder="事实、约束、决策、代码片段、解决方案… 支持 Markdown 展示" />
+          <label class="field-label">{{ t("内容") }} <span class="danger-text">*</span></label>
+          <BaseTextarea v-model="form.content" :rows="11" :placeholder='t("事实、约束、决策、代码片段、解决方案… 支持 Markdown 展示")' />
         </div>
       </div>
       <div v-if="formError" class="callout callout--danger mt-12"><Icon name="alert" :size="14" /><span>{{ formError }}</span></div>
       <template #footer>
-        <BaseButton variant="ghost" :disabled="saving" @click="closeEditor">取消</BaseButton>
-        <BaseButton variant="primary" :loading="saving" icon="save" @click="save">{{ editing ? '保存并生成新版本' : '创建知识' }}</BaseButton>
+        <BaseButton variant="ghost" :disabled="saving" @click="closeEditor">{{ t("取消") }}</BaseButton>
+        <BaseButton variant="primary" :loading="saving" icon="save" @click="save">{{ editing ? t('保存并生成新版本') : t('创建知识') }}</BaseButton>
       </template>
     </BaseDialog>
 
     <!-- Detail -->
     <BaseDialog
       v-model="detailOpen"
-      :title="selected?.title || '知识详情'"
-      :subtitle="selected ? `${selected.project_name || '未关联项目'} · v${selected.version} · ${formatDateTime(selected.updated_at)}` : ''"
+      :title="selected?.title || t('知识详情')"
+      :subtitle="selected ? `${selected.project_name || t('未关联项目')} · v${selected.version} · ${formatDateTime(selected.updated_at)}` : ''"
       size="xl"
     >
       <template v-if="selected">
         <BaseTabs v-model="detailTab" :tabs="detailTabs" compact />
         <div class="detail-body scroll-y">
-          <div v-if="detailLoading" class="loading-line"><span class="spinner" /> 加载版本与关联…</div>
+          <div v-if="detailLoading" class="loading-line"><span class="spinner" /> {{ t("加载版本与关联…") }}</div>
           <template v-else>
             <div v-if="detailTab === 'details'" class="detail-two-col">
               <section>
                 <div class="row wrap gap-6 mb-12">
                   <BaseBadge tone="purple">{{ KNOWLEDGE_CATEGORIES[selected.category] || selected.category }}</BaseBadge>
                   <BaseBadge :tone="(KNOWLEDGE_STATUS_TONE[selected.status] as any) || 'muted'" dot>{{ KNOWLEDGE_STATUSES[selected.status] || selected.status }}</BaseBadge>
-                  <span class="chip chip--muted">v{{ selected.version }}</span>
+                  <span class="chip chip--muted">{{ t("v") }}{{ selected.version }}</span>
                   <span v-for="tag in selected.tags" :key="tag" class="chip">#{{ tag }}</span>
                 </div>
                 <article class="knowledge-content panel">
@@ -599,11 +601,11 @@ useLiveRefresh(() => load(false), {
                     <div class="row gap-8 min0">
                       <Icon name="message" :size="14" />
                       <div class="min0">
-                        <div class="eyebrow">来源对话</div>
+                        <div class="eyebrow">{{ t("来源对话") }}</div>
                         <button type="button" class="source-link" @click="router.push(`/conversations/${sourceConversation.id}`)">{{ sourceConversation.title }}</button>
                       </div>
                     </div>
-                    <button type="button" class="link-btn" @click="router.push(`/conversations/${sourceConversation.id}`)">打开 <Icon name="external" :size="12" /></button>
+                    <button type="button" class="link-btn" @click="router.push(`/conversations/${sourceConversation.id}`)">{{ t("打开") }} <Icon name="external" :size="12" /></button>
                   </div>
                   <div v-if="(selected.source_message_ids || []).length" class="row wrap gap-4 mt-8">
                     <span v-for="mid in selected.source_message_ids" :key="mid" class="chip chip--mono">{{ mid }}</span>
@@ -612,13 +614,13 @@ useLiveRefresh(() => load(false), {
               </section>
               <aside>
                 <section class="panel">
-                  <div class="panel-header"><span class="panel-title">Properties</span></div>
+                  <div class="panel-header"><span class="panel-title">{{ t("Properties") }}</span></div>
                   <div class="panel-body">
                     <KeyValueViewer :items="detailProperties" :columns="1" />
                   </div>
                 </section>
                 <section v-if="selected.metadata && Object.keys(selected.metadata).length" class="panel mt-12">
-                  <div class="panel-header"><span class="panel-title">Metadata</span></div>
+                  <div class="panel-header"><span class="panel-title">{{ t("Metadata") }}</span></div>
                   <div class="panel-body"><JsonViewer :value="selected.metadata" :default-depth="1" max-height="200px" /></div>
                 </section>
               </aside>
@@ -627,7 +629,7 @@ useLiveRefresh(() => load(false), {
             <div v-else-if="detailTab === 'relations'" class="relation-pane">
               <div class="callout callout--info mb-12">
                 <Icon name="info" :size="14" />
-                <span>知识关联限定在同一项目内，防止跨项目数据泄露。常见关系：依赖、替代、冲突、派生。</span>
+                <span>{{ t("知识关联限定在同一项目内，防止跨项目数据泄露。常见关系：依赖、替代、冲突、派生。") }}</span>
               </div>
               <div v-if="relations.length" class="relation-list">
                 <div v-for="rel in relations" :key="rel.id" class="relation-row panel">
@@ -640,37 +642,37 @@ useLiveRefresh(() => load(false), {
                     </div>
                   </div>
                   <div class="row gap-4">
-                    <button type="button" class="mini-btn" title="打开关联知识" @click="openNodeById(rel.from_knowledge_id === selected.id ? rel.to_knowledge_id : rel.from_knowledge_id)">
+                    <button type="button" class="mini-btn" :title='t("打开关联知识")' @click="openNodeById(rel.from_knowledge_id === selected.id ? rel.to_knowledge_id : rel.from_knowledge_id)">
                       <Icon name="panel-right" :size="14" />
                     </button>
-                    <button type="button" class="mini-btn mini-btn--danger" title="移除关联" @click="removeRelation(rel)"><Icon name="x" :size="14" /></button>
+                    <button type="button" class="mini-btn mini-btn--danger" :title='t("移除关联")' @click="removeRelation(rel)"><Icon name="x" :size="14" /></button>
                   </div>
                 </div>
               </div>
-              <EmptyState v-else icon="link" title="还没有知识关联" description="把它与项目内其他相关知识连接起来，帮助后续 AI 理解方案之间的关系。" compact />
+              <EmptyState v-else icon="link" :title='t("还没有知识关联")' :description='t("把它与项目内其他相关知识连接起来，帮助后续 AI 理解方案之间的关系。")' compact />
               <div class="relation-add panel">
-                <div class="eyebrow mb-8">添加关联</div>
+                <div class="eyebrow mb-8">{{ t("添加关联") }}</div>
                 <div class="relation-add__row">
                   <div style="flex: 1; min-width: 190px">
-                    <BaseSelect v-model="relationForm.to_knowledge_id" :options="candidateOptions" placeholder="选择同项目的目标知识" />
+                    <BaseSelect v-model="relationForm.to_knowledge_id" :options="candidateOptions" :placeholder='t("选择同项目的目标知识")' />
                   </div>
                   <div style="flex: 1; min-width: 160px">
                     <BaseSelect v-model="relationForm.relation_type" :options="relationTypeOptions" />
                   </div>
-                  <BaseButton variant="primary" icon="plus" :loading="relationSaving" :disabled="!candidateOptions.length" @click="addRelation">添加</BaseButton>
+                  <BaseButton variant="primary" icon="plus" :loading="relationSaving" :disabled="!candidateOptions.length" @click="addRelation">{{ t("添加") }}</BaseButton>
                 </div>
-                <div v-if="!candidateOptions.length" class="field-hint mt-8">当前项目中没有其他可关联的知识节点。</div>
+                <div v-if="!candidateOptions.length" class="field-hint mt-8">{{ t("当前项目中没有其他可关联的知识节点。") }}</div>
               </div>
             </div>
 
             <div v-else class="version-pane">
-              <div v-if="!versions.length" class="panel"><EmptyState icon="clock" title="没有版本记录" compact /></div>
+              <div v-if="!versions.length" class="panel"><EmptyState icon="clock" :title='t("没有版本记录")' compact /></div>
               <div v-else class="version-list">
                 <details v-for="v in versions" :key="v.id" class="version-row panel" :open="v.version === selected.version">
                   <summary class="version-row__head">
-                    <span class="chip chip--accent">v{{ v.version }}</span>
-                    <span class="version-row__title">{{ versionNode(v)?.title || '（快照）' }}</span>
-                    <span v-if="v.version === selected.version" class="chip chip--accent">当前</span>
+                    <span class="chip chip--accent">{{ t("v") }}{{ v.version }}</span>
+                    <span class="version-row__title">{{ versionNode(v)?.title || t('（快照）') }}</span>
+                    <span v-if="v.version === selected.version" class="chip chip--accent">{{ t("当前") }}</span>
                     <span class="grow" />
                     <span class="dim" style="font-size: 10.5px">{{ formatDateTime(v.created_at, { seconds: true }) }}</span>
                   </summary>
@@ -678,7 +680,7 @@ useLiveRefresh(() => load(false), {
                     <div class="row wrap gap-4 mb-8">
                       <BaseBadge tone="purple">{{ KNOWLEDGE_CATEGORIES[versionNode(v)?.category || ''] || versionNode(v)?.category || '—' }}</BaseBadge>
                       <BaseBadge :tone="(KNOWLEDGE_STATUS_TONE[versionNode(v)?.status || ''] as any) || 'muted'">{{ KNOWLEDGE_STATUSES[versionNode(v)?.status || ''] || versionNode(v)?.status || '—' }}</BaseBadge>
-                      <span class="dim" style="font-size: 10.5px">{{ formatNumber((versionNode(v)?.content || '').length) }} 字符</span>
+                      <span class="dim" style="font-size: 10.5px">{{ formatNumber((versionNode(v)?.content || '').length) }} {{ t("字符") }}</span>
                     </div>
                     <JsonViewer :value="v.snapshot" :default-depth="1" max-height="300px" />
                   </div>
@@ -689,18 +691,18 @@ useLiveRefresh(() => load(false), {
         </div>
       </template>
       <template #footer>
-        <BaseButton variant="ghost" @click="detailOpen = false">关闭</BaseButton>
-        <BaseButton v-if="selected" icon="edit" @click="openEdit(selected)">编辑知识</BaseButton>
-        <BaseButton v-if="selected" variant="primary" icon="layers" @click="router.push({ path: '/context', query: { project_id: selected.project_id || '' } })">用于上下文</BaseButton>
+        <BaseButton variant="ghost" @click="detailOpen = false">{{ t("关闭") }}</BaseButton>
+        <BaseButton v-if="selected" icon="edit" @click="openEdit(selected)">{{ t("编辑知识") }}</BaseButton>
+        <BaseButton v-if="selected" variant="primary" icon="layers" @click="router.push({ path: '/context', query: { project_id: selected.project_id || '' } })">{{ t("用于上下文") }}</BaseButton>
       </template>
     </BaseDialog>
 
     <ConfirmDialog
       :model-value="!!deleteTarget"
-      title="删除知识节点"
-      :message="`确定删除「${deleteTarget?.title || ''}」吗？`"
-      detail="知识会被软删除，历史版本与关联记录保留；后续上下文组装不再引用它。"
-      confirm-label="删除知识"
+      :title='t("删除知识节点")'
+      :message="t('确定删除「{0}」吗？', deleteTarget?.title || '')"
+      :detail='t("知识会被软删除，历史版本与关联记录保留；后续上下文组装不再引用它。")'
+      :confirm-label='t("删除知识")'
       danger
       :loading="deleting"
       @update:model-value="!$event && (deleteTarget = null)"

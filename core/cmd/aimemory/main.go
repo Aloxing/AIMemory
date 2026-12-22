@@ -24,7 +24,7 @@ import (
 	"aimemory/internal/storage"
 )
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 type readyInfo struct {
 	Port    int    `json:"port"`

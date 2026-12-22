@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import WindowControls from '@/components/layout/WindowControls.vue'
@@ -10,8 +12,8 @@ const { theme, cycleTheme } = useTheme()
 
 const themeIcon = computed(() => (theme.value === 'dark' ? 'moon' : theme.value === 'light' ? 'sun' : 'monitor'))
 const themeTitle = computed(() => {
-  const labels: Record<string, string> = { dark: '深色主题', light: '浅色主题', system: '跟随系统' }
-  return `${labels[theme.value]} · 点击切换`
+  const labels: Record<string, string> = { dark: t('深色主题'), light: t('浅色主题'), system: t('跟随系统') }
+  return t('{0} · 点击切换', labels[theme.value])
 })
 </script>
 
@@ -21,8 +23,8 @@ const themeTitle = computed(() => {
       type="button"
       class="icon-btn topbar__toggle"
       data-tauri-drag-region="false"
-      title="展开/收起导航 (Ctrl B)"
-      aria-label="展开/收起导航"
+      :title='t("展开/收起导航 (Ctrl B)")'
+      :aria-label='t("展开/收起导航")'
       @click="app.toggleSidebar()"
     >
       <Icon name="panel-left" :size="17" />
@@ -31,21 +33,21 @@ const themeTitle = computed(() => {
     <div class="topbar__center">
       <button type="button" class="search-trigger" @click="app.globalSearchOpen = true">
         <Icon name="search" :size="14" />
-        <span class="search-trigger__text">搜索项目、对话、知识与消息…</span>
-        <kbd>Ctrl K</kbd>
+        <span class="search-trigger__text">{{ t("搜索项目、对话、知识与消息…") }}</span>
+        <kbd>{{ t("Ctrl K") }}</kbd>
       </button>
     </div>
 
     <div class="topbar__right">
-      <button type="button" class="icon-btn" :title="themeTitle" aria-label="切换主题" @click="cycleTheme">
+      <button type="button" class="icon-btn" :title="themeTitle" :aria-label='t("切换主题")' @click="cycleTheme">
         <Icon :name="themeIcon" :size="16" />
       </button>
       <button
         type="button"
         class="icon-btn"
         :class="{ 'is-on': app.layout.inspectorVisible }"
-        title="显示/隐藏 Inspector (Ctrl J)"
-        aria-label="切换 Inspector"
+        :title='t("显示/隐藏 Inspector (Ctrl J)")'
+        :aria-label='t("切换 Inspector")'
         @click="app.toggleInspector()"
       >
         <Icon name="panel-right" :size="16" />

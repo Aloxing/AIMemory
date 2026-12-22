@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 export interface KnowledgeNode {
   id: string
   project_id: string | null
@@ -36,26 +37,26 @@ export interface KnowledgeRelation {
 }
 
 export const KNOWLEDGE_CATEGORIES: Record<string, string> = {
-  fact: '事实',
-  decision: '决策',
-  architecture: '架构',
-  database: '数据库',
+  fact: t('事实'),
+  decision: t('决策'),
+  architecture: t('架构'),
+  database: t('数据库'),
   api: 'API',
-  code: '代码',
-  solution: '解决方案',
-  issue: '问题',
-  task: '任务',
-  requirement: '需求',
-  constraint: '约束',
-  summary: '摘要',
-  pending: '待定',
-  custom: '自定义',
+  code: t('代码'),
+  solution: t('解决方案'),
+  issue: t('问题'),
+  task: t('任务'),
+  requirement: t('需求'),
+  constraint: t('约束'),
+  summary: t('摘要'),
+  pending: t('待定'),
+  custom: t('自定义'),
 }
 
 export const KNOWLEDGE_STATUSES: Record<string, string> = {
-  active: '有效',
-  pending: '待确认',
-  deprecated: '已弃用',
-  conflict: '冲突',
-  archived: '已归档',
+  active: t('有效'),
+  pending: t('待确认'),
+  deprecated: t('已弃用'),
+  conflict: t('冲突'),
+  archived: t('已归档'),
 }

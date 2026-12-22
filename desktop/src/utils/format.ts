@@ -1,3 +1,4 @@
+import { language, t } from '@/i18n'
 export function estimateTokens(text: string): number {
   if (!text) return 0
   let cjk = 0
@@ -19,7 +20,7 @@ export function formatBytes(bytes: number | null | undefined): string {
 
 export function formatNumber(n: number | null | undefined): string {
   if (n === null || n === undefined) return '—'
-  return new Intl.NumberFormat('zh-CN').format(n)
+  return new Intl.NumberFormat(language.value === 'zh' ? 'zh-CN' : 'en-US').format(n)
 }
 
 export function formatPercent(value: number | null | undefined, digits = 1): string {
@@ -50,10 +51,10 @@ export function relativeTime(value: string | null | undefined): string {
   if (Number.isNaN(d)) return value
   const diff = Date.now() - d
   const abs = Math.abs(diff)
-  if (abs < 60_000) return '刚刚'
-  if (abs < 3_600_000) return `${Math.floor(abs / 60_000)} 分钟${diff >= 0 ? '前' : '后'}`
-  if (abs < 86_400_000) return `${Math.floor(abs / 3_600_000)} 小时${diff >= 0 ? '前' : '后'}`
-  if (abs < 30 * 86_400_000) return `${Math.floor(abs / 86_400_000)} 天${diff >= 0 ? '前' : '后'}`
+  if (abs < 60_000) return t('刚刚')
+  if (abs < 3_600_000) return t('{0} 分钟{1}', Math.floor(abs / 60_000), diff >= 0 ? t('前') : t('后'))
+  if (abs < 86_400_000) return t('{0} 小时{1}', Math.floor(abs / 3_600_000), diff >= 0 ? t('前') : t('后'))
+  if (abs < 30 * 86_400_000) return t('{0} 天{1}', Math.floor(abs / 86_400_000), diff >= 0 ? t('前') : t('后'))
   return formatDateTime(value)
 }
 
@@ -98,7 +99,7 @@ export function parseJsonInput(text: string, fieldName = 'JSON'): unknown {
   try {
     return JSON.parse(text)
   } catch (err) {
-    throw new Error(`${fieldName} 不是合法 JSON：${(err as Error).message}`)
+    throw new Error(t('{0} 不是合法 JSON：{1}', fieldName, (err as Error).message))
   }
 }
 

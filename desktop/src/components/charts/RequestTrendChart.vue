@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import BaseChart from './BaseChart.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -21,7 +23,7 @@ const option = computed(() => {
       itemHeight: 2,
       icon: 'rect',
       textStyle: { color: p.text3, fontSize: 11 },
-      data: ['调用', '完成', '失败'],
+      data: [t('调用'), t('完成'), t('失败')],
     },
     tooltip: {
       trigger: 'axis',
@@ -47,7 +49,7 @@ const option = computed(() => {
     },
     series: [
       {
-        name: '调用',
+        name: t('调用'),
         type: 'line',
         smooth: 0.3,
         symbol: 'circle',
@@ -58,7 +60,7 @@ const option = computed(() => {
         data: props.daily.map((d) => d.runs),
       },
       {
-        name: '完成',
+        name: t('完成'),
         type: 'line',
         smooth: 0.3,
         symbol: 'none',
@@ -67,7 +69,7 @@ const option = computed(() => {
         data: props.daily.map((d) => d.completed),
       },
       {
-        name: '失败',
+        name: t('失败'),
         type: 'line',
         smooth: 0.3,
         symbol: 'none',
@@ -81,6 +83,6 @@ const option = computed(() => {
 </script>
 
 <template>
-  <BaseChart v-if="hasData" :option="option" height="236px" aria-label="近 14 天模型调用趋势" />
-  <EmptyState v-else icon="play" title="暂无调用记录" description="导入 Provider 运行记录后，这里会展示真实调用趋势与成功/失败数量。" compact />
+  <BaseChart v-if="hasData" :option="option" height="236px" :aria-label='t("近 14 天模型调用趋势")' />
+  <EmptyState v-else icon="play" :title='t("暂无调用记录")' :description='t("导入 Provider 运行记录后，这里会展示真实调用趋势与成功/失败数量。")' compact />
 </template>

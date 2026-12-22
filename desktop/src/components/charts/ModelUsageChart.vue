@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import BaseChart from './BaseChart.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -11,7 +13,7 @@ const items = computed(() => props.usage.slice(0, 8))
 
 const option = computed(() => {
   const p = palette.value
-  const names = items.value.map((u) => u.model_name || u.model_id || '未登记模型')
+  const names = items.value.map((u) => u.model_name || u.model_id || t('未登记模型'))
   return {
     animationDuration: 380,
     grid: { left: 8, right: 28, top: 8, bottom: 4, containLabel: true },
@@ -52,6 +54,6 @@ const option = computed(() => {
 </script>
 
 <template>
-  <BaseChart v-if="items.length" :option="option" height="236px" aria-label="模型调用次数使用分布" />
-  <EmptyState v-else icon="cpu" title="暂无模型使用数据" description="每次 Model Run 都有独立记录；导入运行后这里按模型聚合。" compact />
+  <BaseChart v-if="items.length" :option="option" height="236px" :aria-label='t("模型调用次数使用分布")' />
+  <EmptyState v-else icon="cpu" :title='t("暂无模型使用数据")' :description='t("每次 Model Run 都有独立记录；导入运行后这里按模型聚合。")' compact />
 </template>

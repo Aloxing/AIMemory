@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useAppStore } from '@/stores/app'
 import AppShell from '@/components/layout/AppShell.vue'
@@ -23,15 +25,15 @@ onBeforeUnmount(() => window.removeEventListener('contextmenu', suppressNativeCo
 </script>
 
 <template>
-  <div v-if="app.booting" class="boot-screen" data-tauri-drag-region="deep" role="status" aria-live="polite" aria-label="正在启动 AIMemory">
+  <div v-if="app.booting" class="boot-screen" data-tauri-drag-region="deep" role="status" aria-live="polite" :aria-label='t("正在启动 AIMemory")'>
     <div v-if="desktop" class="boot-window-controls" data-tauri-drag-region="false"><WindowControls /></div>
     <div class="boot-brand">
       <div class="boot-logo">
         <img src="/favicon.png" alt="" aria-hidden="true" />
       </div>
-      <h1 class="boot-brand__name">AIMemory</h1>
+      <h1 class="boot-brand__name">{{ t("AIMemory") }}</h1>
     </div>
-    <p class="boot-startup-sub">正在启动本地记忆服务…</p>
+    <p class="boot-startup-sub">{{ t("正在启动本地记忆服务…") }}</p>
     <div class="boot-bar"><span /></div>
   </div>
 
@@ -39,31 +41,27 @@ onBeforeUnmount(() => window.removeEventListener('contextmenu', suppressNativeCo
     <div v-if="desktop" class="boot-window-controls" data-tauri-drag-region="false"><WindowControls /></div>
     <div class="boot-card boot-card--error" data-tauri-drag-region="false">
       <div class="boot-error-icon"><Icon name="alert" :size="22" /></div>
-      <h1>无法连接本地 Core Service</h1>
-      <p class="boot-sub">AIMemory 需要 Go 后端服务提供数据。请检查服务进程与启动配置后重试。</p>
+      <h1>{{ t("无法连接本地 Core Service") }}</h1>
+      <p class="boot-sub">{{ t("AIMemory 需要 Go 后端服务提供数据。请检查服务进程与启动配置后重试。") }}</p>
       <pre class="boot-error-detail">{{ app.bootError }}</pre>
-      <div class="boot-error-hint">
-        桌面模式由 Tauri 自动启动服务；浏览器开发模式需要先运行
-        <code>core/bin/aimemory.exe --port 8787 --token ...</code> 并配置
-        <code>desktop/.env.development</code>。
+      <div class="boot-error-hint"> {{ t("桌面模式由 Tauri 自动启动服务；浏览器开发模式需要先运行") }} <code>core/bin/aimemory.exe --port 8787 --token ...</code> {{ t("并配置") }} <code>desktop/.env.development</code>{{ t("。") }}
       </div>
       <button type="button" class="boot-retry" @click="retryBoot">
-        <Icon name="refresh" :size="14" /> 重试
-      </button>
+        <Icon name="refresh" :size="14" /> {{ t("重试") }} </button>
     </div>
   </div>
 
   <template v-else>
     <AppShell />
-    <div v-if="app.prewarming" class="boot-screen boot-overlay" data-tauri-drag-region="deep" role="status" aria-live="polite" aria-label="正在缓存页面内容">
+    <div v-if="app.prewarming" class="boot-screen boot-overlay" data-tauri-drag-region="deep" role="status" aria-live="polite" :aria-label='t("正在缓存页面内容")'>
       <div v-if="desktop" class="boot-window-controls" data-tauri-drag-region="false"><WindowControls /></div>
       <div class="boot-brand">
         <div class="boot-logo">
           <img src="/favicon.png" alt="" aria-hidden="true" />
         </div>
-        <h1 class="boot-brand__name">AIMemory</h1>
+        <h1 class="boot-brand__name">{{ t("AIMemory") }}</h1>
       </div>
-      <p class="boot-startup-sub">{{ app.prewarmLabel || '正在缓存全部页面内容…' }}</p>
+      <p class="boot-startup-sub">{{ app.prewarmLabel || t('正在缓存全部页面内容…') }}</p>
       <div class="boot-bar"><span /></div>
     </div>
     <ToastHost v-if="!app.prewarming" />

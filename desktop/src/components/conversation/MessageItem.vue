@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, ref, watch } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
@@ -116,7 +118,7 @@ function inspect() {
         type="button"
         class="msg__collapse"
         :aria-expanded="!collapsed"
-        :title="collapsed ? '展开推理消息' : '折叠推理消息'"
+        :title="collapsed ? t('展开推理消息') : t('折叠推理消息')"
         @click="collapsed = !collapsed"
       >
         <Icon :name="collapsed ? 'chevron-right' : 'chevron-down'" :size="13" />
@@ -124,47 +126,45 @@ function inspect() {
       <span class="msg__seq mono">#{{ message.sequence }}</span>
       <BaseBadge :tone="roleTone as any">{{ roleLabel(message.role) }}</BaseBadge>
       <BaseBadge :tone="channelTone as any">{{ channelLabel(message.channel) }}</BaseBadge>
-      <BaseBadge v-if="phase" tone="muted" mono>{{ phase === 'request' ? 'request 上下文' : phase === 'response' ? 'response 输出' : phase }}</BaseBadge>
+      <BaseBadge v-if="phase" tone="muted" mono>{{ phase === 'request' ? t('request 上下文') : phase === 'response' ? t('response 输出') : phase }}</BaseBadge>
       <span v-if="reasoningHiddenCount && collapsed" class="msg__collapsed-hint">
-        <Icon name="brain" :size="12" /> {{ reasoningHiddenCount }} 个推理相关块 · 默认折叠
-      </span>
+        <Icon name="brain" :size="12" /> {{ reasoningHiddenCount }} {{ t("个推理相关块 · 默认折叠") }} </span>
       <span class="msg__spacer" />
-      <span v-if="message.parent_message_id" class="msg__branch" :title="`分支自 ${message.parent_message_id}`">
-        <Icon name="branch" :size="12" /> branch
-      </span>
+      <span v-if="message.parent_message_id" class="msg__branch" :title="t('分支自 {0}', message.parent_message_id)">
+        <Icon name="branch" :size="12" /> {{ t("branch") }} </span>
       <span class="msg__time" :title="messageDate">{{ messageDate }}</span>
-      <button type="button" class="msg__icon-btn" title="在 Inspector 中查看消息" aria-label="在 Inspector 中查看消息" @click="inspect">
+      <button type="button" class="msg__icon-btn" :title='t("在数据详情面板中查看消息")' :aria-label='t("在数据详情面板中查看消息")' @click="inspect">
         <Icon name="panel-right" :size="14" />
       </button>
       <button
         v-if="canDelete"
         type="button"
         class="msg__icon-btn msg__icon-btn--danger"
-        title="删除消息"
-        aria-label="删除消息"
+        :title='t("删除消息")'
+        :aria-label='t("删除消息")'
         @click="emit('delete', message)"
       >
         <Icon name="trash" :size="14" />
       </button>
-      <CopyButton :text="copyText" tooltip="复制消息可见内容（不包含推理）" />
+      <CopyButton :text="copyText" :tooltip='t("复制消息可见内容（不包含推理）")' />
     </header>
 
     <div class="msg__meta-line" :title="`${providerProtocol}${providerModel ? ' / ' + providerModel : ''}`">
-      <span v-if="message.parent_message_id" class="msg__parent mono">parent: {{ message.parent_message_id.slice(0, 14) }}…</span>
-      <span v-if="message.tool_call_ids?.length" class="msg__call-ids">tool calls: {{ message.tool_call_ids.join(', ') }}</span>
+      <span v-if="message.parent_message_id" class="msg__parent mono">{{ t("parent:") }} {{ message.parent_message_id.slice(0, 14) }}…</span>
+      <span v-if="message.tool_call_ids?.length" class="msg__call-ids">{{ t("tool calls:") }} {{ message.tool_call_ids.join(', ') }}</span>
       <span v-if="providerModel" class="dim">{{ providerModel }}</span>
-      <span class="dim">{{ contentPartCount }} parts</span>
+      <span class="dim">{{ contentPartCount }} {{ t("parts") }}</span>
     </div>
 
     <div v-if="collapsed" class="msg__collapsed-body">
       <Icon name="brain" :size="14" />
-      <span>推理消息已折叠。展开后仍会保留“Provider 返回”标记，摘要与完整内容不会混淆。</span>
+      <span>{{ t("推理消息已折叠。展开后仍会保留“Provider 返回”标记，摘要与完整内容不会混淆。") }}</span>
     </div>
     <div v-else class="msg__body">
       <template v-if="parts.length">
         <ContentPart v-for="part in parts" :key="part.id" :part="part" :call="callFor(part)" />
       </template>
-      <div v-else class="msg__empty">（该消息没有 Content Parts）</div>
+      <div v-else class="msg__empty">{{ t("（该消息没有 Content Parts）") }}</div>
     </div>
   </article>
 </template>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import { renderMarkdown } from '@/utils/markdown'
 
-const props = withDefaults(defineProps<{ source: string; emptyText?: string }>(), { emptyText: '（空）' })
+const props = withDefaults(defineProps<{ source: string; emptyText?: string }>(), { emptyText: t('（空）') })
 const html = computed(() => renderMarkdown(props.source))
 </script>
 

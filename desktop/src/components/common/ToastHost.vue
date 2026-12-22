@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import Icon from '@/components/base/Icon.vue'
 import { useToastStore } from '@/stores/toast'
 
@@ -16,7 +18,7 @@ const iconMap = { success: 'check', error: 'alert', info: 'info', warning: 'aler
             <div class="toast-item__message">{{ item.message }}</div>
             <div v-if="item.detail" class="toast-item__detail">{{ item.detail }}</div>
           </div>
-          <button type="button" class="toast-item__close" aria-label="关闭" @click="toast.dismiss(item.id)">
+          <button type="button" class="toast-item__close" :aria-label='t("关闭")' @click="toast.dismiss(item.id)">
             <Icon name="x" :size="13" />
           </button>
         </div>

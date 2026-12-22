@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed } from 'vue'
 import BaseChart from './BaseChart.vue'
 import EmptyState from '@/components/data-view/EmptyState.vue'
@@ -32,7 +34,7 @@ const option = computed(() => {
       itemHeight: 8,
       icon: 'roundRect',
       textStyle: { color: p.text3, fontSize: 11 },
-      data: ['输入', '输出', '推理', '缓存命中'],
+      data: [t('输入'), t('输出'), t('推理'), t('缓存命中')],
     },
     tooltip,
     xAxis: {
@@ -49,28 +51,28 @@ const option = computed(() => {
     },
     series: [
       {
-        name: '输入',
+        name: t('输入'),
         type: 'bar',
         barMaxWidth: 9,
         itemStyle: { color: p.accent, borderRadius: [2, 2, 0, 0] },
         data: props.daily.map((d) => d.input_tokens),
       },
       {
-        name: '输出',
+        name: t('输出'),
         type: 'bar',
         barMaxWidth: 9,
         itemStyle: { color: p.success, borderRadius: [2, 2, 0, 0] },
         data: props.daily.map((d) => d.output_tokens),
       },
       {
-        name: '推理',
+        name: t('推理'),
         type: 'bar',
         barMaxWidth: 9,
         itemStyle: { color: p.purple, borderRadius: [2, 2, 0, 0] },
         data: props.daily.map((d) => d.reasoning_tokens),
       },
       {
-        name: '缓存命中',
+        name: t('缓存命中'),
         type: 'bar',
         barMaxWidth: 9,
         itemStyle: { color: p.warning, borderRadius: [2, 2, 0, 0], opacity: 0.85 },
@@ -83,10 +85,10 @@ const option = computed(() => {
 
 <template>
   <div v-if="hasData" class="chart-shell">
-    <BaseChart :option="option" height="236px" aria-label="Token 使用量按天统计" />
-    <div class="chart-note">口径来自供应商返回字段；不同协议的 input/output/reasoning 定义可能不同，图表不做加总推断。</div>
+    <BaseChart :option="option" height="236px" :aria-label='t("Token 使用量按天统计")' />
+    <div class="chart-note">{{ t("口径来自供应商返回字段；不同协议的 input/output/reasoning 定义可能不同，图表不做加总推断。") }}</div>
   </div>
-  <EmptyState v-else icon="dashboard" title="暂无 Token 数据" description="导入包含 usage 的 Provider 响应后，这里会展示真实的 Token 统计。" compact />
+  <EmptyState v-else icon="dashboard" :title='t("暂无 Token 数据")' :description='t("导入包含 usage 的 Provider 响应后，这里会展示真实的 Token 统计。")' compact />
 </template>
 
 <style scoped>

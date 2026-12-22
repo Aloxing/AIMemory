@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import BaseButton from './BaseButton.vue'
 import Icon from './Icon.vue'
@@ -21,7 +23,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
+const WEEKDAYS = [t('一'), t('二'), t('三'), t('四'), t('五'), t('六'), t('日')]
 const HOURS = Array.from({ length: 24 }, (_, index) => index)
 const MINUTES = Array.from({ length: 60 }, (_, index) => index)
 
@@ -50,7 +52,7 @@ function formatDateKey(date: Date) {
 }
 
 function formatDateLabel(date: Date) {
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+  return t('{0}年{1}月{2}日', date.getFullYear(), date.getMonth() + 1, date.getDate())
 }
 
 function parseDateKey(key: string): Date | null {
@@ -91,13 +93,13 @@ const hasValue = computed(() => !!parseStoredValue(props.modelValue))
 const displayLabel = computed(() => {
   const value = parseStoredValue(props.modelValue)
   if (!value) {
-    return props.placeholder ?? (props.type === 'datetime' ? '选择日期时间' : '选择日期')
+    return props.placeholder ?? (props.type === 'datetime' ? t('选择日期时间') : t('选择日期'))
   }
   const date = formatDateLabel(value)
   return props.type === 'datetime' ? `${date} ${pad(value.getHours())}:${pad(value.getMinutes())}` : date
 })
 
-const monthLabel = computed(() => `${viewYear.value}年${viewMonth.value + 1}月`)
+const monthLabel = computed(() => t('{0}年{1}月', viewYear.value, viewMonth.value + 1))
 
 const calendarDays = computed(() => {
   const firstDay = new Date(viewYear.value, viewMonth.value, 1)
@@ -453,22 +455,22 @@ onDeactivated(() => {
           class="date-panel"
           :style="panelStyle"
           role="dialog"
-          :aria-label="type === 'datetime' ? '选择日期时间' : '选择日期'"
+          :aria-label="type === 'datetime' ? t('选择日期时间') : t('选择日期')"
           @keydown="onPanelKeydown"
           @click="onPanelClick"
         >
           <header class="date-panel__head">
-            <button type="button" class="date-panel__nav" aria-label="上一年" @click="shiftYear(-1)">
+            <button type="button" class="date-panel__nav" :aria-label='t("上一年")' @click="shiftYear(-1)">
               <Icon name="chevrons-left" :size="14" />
             </button>
-            <button type="button" class="date-panel__nav" aria-label="上个月" @click="shiftMonth(-1)">
+            <button type="button" class="date-panel__nav" :aria-label='t("上个月")' @click="shiftMonth(-1)">
               <Icon name="chevron-left" :size="14" />
             </button>
             <span class="date-panel__month">{{ monthLabel }}</span>
-            <button type="button" class="date-panel__nav" aria-label="下个月" @click="shiftMonth(1)">
+            <button type="button" class="date-panel__nav" :aria-label='t("下个月")' @click="shiftMonth(1)">
               <Icon name="chevron-right" :size="14" />
             </button>
-            <button type="button" class="date-panel__nav" aria-label="下一年" @click="shiftYear(1)">
+            <button type="button" class="date-panel__nav" :aria-label='t("下一年")' @click="shiftYear(1)">
               <Icon name="chevrons-right" :size="14" />
             </button>
           </header>
@@ -500,7 +502,7 @@ onDeactivated(() => {
           </div>
 
           <div v-if="type === 'datetime'" class="date-panel__time">
-            <span class="date-panel__time-label"><Icon name="clock" :size="13" /> 时间</span>
+            <span class="date-panel__time-label"><Icon name="clock" :size="13" /> {{ t("时间") }}</span>
             <div class="date-panel__time-controls">
               <div class="time-select">
                 <button
@@ -508,7 +510,7 @@ onDeactivated(() => {
                   type="button"
                   class="time-select__trigger"
                   aria-haspopup="listbox"
-                  aria-label="小时"
+                  :aria-label='t("小时")'
                   :aria-expanded="timeMenu === 'hour'"
                   @click="toggleTimeMenu('hour')"
                 >
@@ -519,7 +521,7 @@ onDeactivated(() => {
                   v-if="timeMenu === 'hour'"
                   class="time-select__menu"
                   role="listbox"
-                  aria-label="小时"
+                  :aria-label='t("小时")'
                   @keydown="onTimeMenuKeydown"
                 >
                   <button
@@ -544,7 +546,7 @@ onDeactivated(() => {
                   type="button"
                   class="time-select__trigger"
                   aria-haspopup="listbox"
-                  aria-label="分钟"
+                  :aria-label='t("分钟")'
                   :aria-expanded="timeMenu === 'minute'"
                   @click="toggleTimeMenu('minute')"
                 >
@@ -555,7 +557,7 @@ onDeactivated(() => {
                   v-if="timeMenu === 'minute'"
                   class="time-select__menu"
                   role="listbox"
-                  aria-label="分钟"
+                  :aria-label='t("分钟")'
                   @keydown="onTimeMenuKeydown"
                 >
                   <button
@@ -582,16 +584,16 @@ onDeactivated(() => {
               variant="ghost"
               :disabled="!clearable || !canClear"
               @click="clearValue"
-            >清除</BaseButton>
+            >{{ t("清除") }}</BaseButton>
             <div class="date-panel__foot-right">
-              <BaseButton size="sm" variant="ghost" @click="selectToday">今天</BaseButton>
+              <BaseButton size="sm" variant="ghost" @click="selectToday">{{ t("今天") }}</BaseButton>
               <BaseButton
                 v-if="type === 'datetime'"
                 size="sm"
                 variant="primary"
                 :disabled="!canConfirm"
                 @click="applyDate"
-              >确定</BaseButton>
+              >{{ t("确定") }}</BaseButton>
             </div>
           </footer>
         </section>

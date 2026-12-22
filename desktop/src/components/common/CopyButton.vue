@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { ref } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import { copyText } from '@/services/http'
@@ -6,7 +8,7 @@ import { useToastStore } from '@/stores/toast'
 
 const props = withDefaults(defineProps<{ text: string; label?: string; tooltip?: string; size?: 'sm' | 'md' }>(), {
   label: '',
-  tooltip: '复制',
+  tooltip: t('复制'),
   size: 'sm',
 })
 const toast = useToastStore()
@@ -16,10 +18,10 @@ async function copy() {
   const ok = await copyText(props.text)
   if (ok) {
     copied.value = true
-    toast.success(props.label ? `${props.label} 已复制` : '已复制到剪贴板')
+    toast.success(props.label ? t('{0} 已复制', props.label) : t('已复制到剪贴板'))
     window.setTimeout(() => (copied.value = false), 1400)
   } else {
-    toast.error('复制失败，请手动选择文本复制')
+    toast.error(t('复制失败，请手动选择文本复制'))
   }
 }
 </script>
@@ -33,7 +35,7 @@ async function copy() {
     @click.stop="copy"
   >
     <Icon :name="copied ? 'check' : 'copy'" :size="size === 'sm' ? 13 : 14" />
-    <span v-if="label">{{ copied ? '已复制' : label }}</span>
+    <span v-if="label">{{ copied ? t('已复制') : label }}</span>
   </button>
 </template>
 

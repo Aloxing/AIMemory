@@ -46,7 +46,7 @@ type Service struct {
 
 func New(store *storage.Store) *Service {
 	return &Service{
-		Store: store, Host: "127.0.0.1", Version: "1.0.0", StartedAt: time.Now(), MCPPath: "/mcp",
+		Store: store, Host: "127.0.0.1", Version: "1.1.0", StartedAt: time.Now(), MCPPath: "/mcp",
 	}
 }
 

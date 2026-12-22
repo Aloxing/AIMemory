@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -18,8 +20,8 @@ import type { Project } from '@/types/project'
 import type { KnowledgeNode } from '@/types/knowledge'
 import { KNOWLEDGE_CATEGORIES, KNOWLEDGE_STATUSES } from '@/types/knowledge'
 import type { Conversation } from '@/types/canonical'
-import type { MemoryInboxItem, MemoryKind } from '@/types/memory'
-import { formatDateTime } from '@/utils/format'
+import type { MemoryItem, MemoryKind } from '@/types/memory'
+import { formatDateTime, formatNumber } from '@/utils/format'
 
 type TableFilter = MemoryKind | 'all'
 type ChipTone = 'positive' | 'neutral'
@@ -49,21 +51,21 @@ const range = ref('14')
 const tableFilter = ref<TableFilter>('all')
 
 const rangeOptions = [
-  { value: '7', label: '近 7 天' },
-  { value: '14', label: '近 14 天' },
-  { value: '30', label: '近 30 天' },
+  { value: '7', label: t('近 7 天') },
+  { value: '14', label: t('近 14 天') },
+  { value: '30', label: t('近 30 天') },
 ]
 
 const projectMap = computed(() => new Map(projects.value.map((project) => [project.id, project])))
 
-const memoryItems = computed<MemoryInboxItem[]>(() => {
+const memoryItems = computed<MemoryItem[]>(() => {
   const knowledgeItems = knowledge.value.map((node) => ({
     key: `knowledge:${node.id}`,
     kind: 'knowledge' as const,
     id: node.id,
     title: node.title,
     projectId: node.project_id,
-    projectName: node.project_name || (node.project_id ? projectMap.value.get(node.project_id)?.name : '') || node.project_id || '未归属项目',
+    projectName: node.project_name || (node.project_id ? projectMap.value.get(node.project_id)?.name : '') || node.project_id || t('未归属项目'),
     updatedAt: node.updated_at,
     category: node.category,
     status: node.status,
@@ -84,7 +86,7 @@ const memoryItems = computed<MemoryInboxItem[]>(() => {
     id: conversation.id,
     title: conversation.title,
     projectId: conversation.project_id,
-    projectName: conversation.project_name || (conversation.project_id ? projectMap.value.get(conversation.project_id)?.name : '') || conversation.project_id || '未归属项目',
+    projectName: conversation.project_name || (conversation.project_id ? projectMap.value.get(conversation.project_id)?.name : '') || conversation.project_id || t('未归属项目'),
     updatedAt: conversation.updated_at,
     category: '',
     status: conversation.status || 'active',
@@ -125,7 +127,7 @@ const weeklyKnowledge = computed(() => knowledge.value.filter((node) => createdW
 const weeklyConversations = computed(() => conversations.value.filter((conversation) => createdWithinDays(conversation.created_at, 7)).length)
 
 function formatCount(value: number): string {
-  return value.toLocaleString('zh-CN')
+  return formatNumber(value)
 }
 
 const kpiCards = computed<KpiCard[]>(() => {
@@ -133,8 +135,8 @@ const kpiCards = computed<KpiCard[]>(() => {
   if (!s) return []
   const successRate = s.success_rate
   const runHint = s.run_count === 0
-    ? '尚未记录模型运行'
-    : `${formatCount(s.completed_runs)} 完成 · ${formatCount(s.failed_runs)} 失败`
+    ? t('尚未记录模型运行')
+    : t('{0} 完成 · {1} 失败', formatCount(s.completed_runs), formatCount(s.failed_runs))
   const runChip = s.run_count === 0
     ? '—'
     : successRate !== null && successRate !== undefined
@@ -144,20 +146,20 @@ const kpiCards = computed<KpiCard[]>(() => {
   return [
     {
       key: 'projects',
-      label: '项目',
+      label: t('项目'),
       value: formatCount(s.project_count),
-      hint: `${formatCount(activeProjectCount.value)} 个进行中`,
+      hint: t('{0} 个进行中', formatCount(activeProjectCount.value)),
       hintTone: activeProjectCount.value > 0 ? 'positive' : 'muted',
-      chip: '本机',
+      chip: t('本机'),
       chipIcon: 'shield',
       chipTone: 'neutral',
       to: '/projects',
     },
     {
       key: 'knowledge',
-      label: '知识',
+      label: t('知识'),
       value: formatCount(s.knowledge_count),
-      hint: `近 7 天新增 ${formatCount(weeklyKnowledge.value)} 条`,
+      hint: t('近 7 天新增 {0} 条', formatCount(weeklyKnowledge.value)),
       hintTone: weeklyKnowledge.value > 0 ? 'positive' : 'muted',
       chip: `+${formatCount(weeklyKnowledge.value)}`,
       chipIcon: weeklyKnowledge.value > 0 ? 'trend-up' : 'minus',
@@ -166,9 +168,9 @@ const kpiCards = computed<KpiCard[]>(() => {
     },
     {
       key: 'conversations',
-      label: '对话',
+      label: t('对话'),
       value: formatCount(s.conversation_count),
-      hint: `${formatCount(s.message_count)} 条消息`,
+      hint: t('{0} 条消息', formatCount(s.message_count)),
       hintTone: weeklyConversations.value > 0 ? 'positive' : 'muted',
       chip: `+${formatCount(weeklyConversations.value)}`,
       chipIcon: weeklyConversations.value > 0 ? 'trend-up' : 'minus',
@@ -177,7 +179,7 @@ const kpiCards = computed<KpiCard[]>(() => {
     },
     {
       key: 'runs',
-      label: '模型运行',
+      label: t('模型运行'),
       value: formatCount(s.run_count),
       hint: runHint,
       hintTone: s.run_count > 0 && (successRate ?? 0) >= 0.8 ? 'positive' : 'muted',
@@ -190,7 +192,7 @@ const kpiCards = computed<KpiCard[]>(() => {
 })
 
 const chartDays = computed(() => Number(range.value) || 14)
-const rangeLabel = computed(() => rangeOptions.find((option) => option.value === range.value)?.label || '近 14 天')
+const rangeLabel = computed(() => rangeOptions.find((option) => option.value === range.value)?.label || t('近 14 天'))
 
 function dateKey(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -230,18 +232,18 @@ const chartPoints = computed(() => {
   return ordered
 })
 
-function kindLabel(item: MemoryInboxItem): string {
+function kindLabel(item: MemoryItem): string {
   return item.kind === 'knowledge'
-    ? `知识 · ${KNOWLEDGE_CATEGORIES[item.category] || item.category || '未分类'}`
-    : '对话'
+    ? t('知识 · {0}', KNOWLEDGE_CATEGORIES[item.category] || item.category || '未分类')
+    : t('对话')
 }
 
-function statusLabel(item: MemoryInboxItem): string {
+function statusLabel(item: MemoryItem): string {
   if (item.kind === 'knowledge') return KNOWLEDGE_STATUSES[item.status] || item.status
-  return item.status === 'active' ? '活跃' : item.status === 'archived' ? '已归档' : item.status
+  return item.status === 'active' ? t('活跃') : item.status === 'archived' ? t('已归档') : item.status
 }
 
-function statusTone(item: MemoryInboxItem): 'positive' | 'warning' | 'muted' {
+function statusTone(item: MemoryItem): 'positive' | 'warning' | 'muted' {
   if (item.kind === 'knowledge') {
     if (item.status === 'active') return 'positive'
     if (item.status === 'pending' || item.status === 'conflict') return 'warning'
@@ -250,16 +252,12 @@ function statusTone(item: MemoryInboxItem): 'positive' | 'warning' | 'muted' {
   return item.status === 'active' ? 'positive' : 'muted'
 }
 
-function openMemory(item: MemoryInboxItem) {
+function openMemory(item: MemoryItem) {
   if (item.kind === 'knowledge') {
     void router.push({ path: '/knowledge', query: { open: item.id } })
   } else {
     void router.push(`/conversations/${item.id}`)
   }
-}
-
-function go(path: string) {
-  void router.push(path)
 }
 
 async function load(showSpinner = true) {
@@ -293,10 +291,9 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
 
 <template>
   <div class="page overview-page">
-    <PageHeader title="总览" subtitle="本机项目、知识与对话的实时状态。">
+    <PageHeader :title='t("总览")' :subtitle='t("本机项目、知识与对话的实时状态。")'>
       <template #actions>
-        <BaseButton icon="inbox" @click="go('/inbox')">打开收件箱</BaseButton>
-        <BaseButton icon="refresh" :loading="loading" @click="load()">刷新</BaseButton>
+        <BaseButton icon="refresh" :loading="loading" @click="load()">{{ t("刷新") }}</BaseButton>
       </template>
     </PageHeader>
 
@@ -304,7 +301,7 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
 
     <div v-if="loading && !stats" class="overview-loading">
       <span class="spinner" />
-      <span>正在读取本机记忆…</span>
+      <span>{{ t("正在读取本机记忆…") }}</span>
     </div>
 
     <template v-else-if="stats">
@@ -328,15 +325,15 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
       <section class="panel overview-chart">
         <header class="overview-card-head">
           <div>
-            <h2>记忆增长</h2>
-            <p>{{ rangeLabel }}新增的知识与对话</p>
+            <h2>{{ t("记忆增长") }}</h2>
+            <p>{{ rangeLabel }}{{ t("新增的知识与对话") }}</p>
           </div>
           <div class="overview-range">
             <BaseSelect
               v-model="range"
               :options="rangeOptions"
               size="sm"
-              aria-label="选择统计时间范围"
+              :aria-label='t("选择统计时间范围")'
             />
           </div>
         </header>
@@ -346,11 +343,11 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
       <section class="panel overview-table">
         <header class="overview-card-head overview-table__head">
           <div>
-            <h2>最近记忆</h2>
-            <p>项目知识与对话按更新时间排列，共 {{ counts.all }} 条。</p>
+            <h2>{{ t("最近记忆") }}</h2>
+            <p>{{ t("项目知识与对话按更新时间排列，共") }} {{ counts.all }} {{ t("条。") }}</p>
           </div>
           <div class="overview-table__tools">
-            <div class="overview-tabs" role="tablist" aria-label="按类型筛选最近记忆">
+            <div class="overview-tabs" role="tablist" :aria-label='t("按类型筛选最近记忆")'>
               <button
                 type="button"
                 class="overview-tab"
@@ -358,8 +355,7 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
                 role="tab"
                 :aria-selected="tableFilter === 'all'"
                 @click="tableFilter = 'all'"
-              >
-                全部 <span>{{ counts.all }}</span>
+              > {{ t("全部") }} <span>{{ counts.all }}</span>
               </button>
               <button
                 type="button"
@@ -368,8 +364,7 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
                 role="tab"
                 :aria-selected="tableFilter === 'knowledge'"
                 @click="tableFilter = 'knowledge'"
-              >
-                知识 <span>{{ counts.knowledge }}</span>
+              > {{ t("知识") }} <span>{{ counts.knowledge }}</span>
               </button>
               <button
                 type="button"
@@ -378,14 +373,9 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
                 role="tab"
                 :aria-selected="tableFilter === 'conversation'"
                 @click="tableFilter = 'conversation'"
-              >
-                对话 <span>{{ counts.conversation }}</span>
+              > {{ t("对话") }} <span>{{ counts.conversation }}</span>
               </button>
             </div>
-            <button type="button" class="overview-inbox-link" @click="go('/inbox')">
-              在收件箱中查看
-              <Icon name="arrow-right" :size="13" />
-            </button>
           </div>
         </header>
 
@@ -393,11 +383,11 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
           <table class="memory-table">
             <thead>
               <tr>
-                <th class="memory-table__title-col">记忆</th>
-                <th>类型</th>
-                <th>项目</th>
-                <th>状态</th>
-                <th>更新时间</th>
+                <th class="memory-table__title-col">{{ t("记忆") }}</th>
+                <th>{{ t("类型") }}</th>
+                <th>{{ t("项目") }}</th>
+                <th>{{ t("状态") }}</th>
+                <th>{{ t("更新时间") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -429,8 +419,8 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
           </table>
         </div>
         <div v-else class="overview-table__empty">
-          <Icon name="inbox" :size="20" />
-          <span>当前筛选下还没有记忆。</span>
+          <Icon name="layers" :size="20" />
+          <span>{{ t("当前筛选下还没有记忆。") }}</span>
         </div>
       </section>
     </template>
@@ -634,21 +624,6 @@ useLiveRefresh(() => load(true), { enabled: () => !loading.value })
 
 .overview-tab.is-active span {
   color: var(--accent-strong);
-}
-
-.overview-inbox-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 4px;
-  color: var(--accent-strong);
-  font-size: 11.5px;
-  white-space: nowrap;
-}
-
-.overview-inbox-link:hover {
-  color: var(--text-1);
 }
 
 .overview-table__scroll {

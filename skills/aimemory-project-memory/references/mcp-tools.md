@@ -1,6 +1,6 @@
 # AIMemory MCP tool reference
 
-This reference matches AIMemory **v1.0.0** and its 20 MCP tools. The MCP endpoint is a stateless Streamable HTTP JSON-RPC server (`POST /mcp`) and uses Bearer API Key authentication. The tools operate on canonical project data; they never expose model reasoning content.
+This reference matches AIMemory **v1.1.0** and its 20 MCP tools. The MCP endpoint is a stateless Streamable HTTP JSON-RPC server (`POST /mcp`) and uses Bearer API Key authentication. The tools operate on canonical project data; they never expose model reasoning content.
 
 Tool names may be namespaced by the client. Match them by suffix, for example `list_projects` may appear as `aimemory__list_projects` or `mcp__aimemory__list_projects`.
 
@@ -151,7 +151,7 @@ tool:read
 - Do not claim a write succeeded until the tool result returns the created/updated object.
 - A stateless endpoint needs no session ID; each call must carry the configured Authorization header, which the MCP client handles.
 
-## What is not available via MCP in v1.0.0
+## What is not available via MCP in v1.1.0
 
 - No raw provider request/response import or conversation export tool. `save_conversation` writes canonical text messages only.
 - No MCP tool to create or delete projects.
